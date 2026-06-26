@@ -70,6 +70,10 @@ html {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+.cardsZone h2 {
+  color: black;
+}
+
 .cardsZone h2, .player-name, .huntedName {
   text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px grey, 0 0 30px grey, 0 0 40px grey, 0 0 55px black, 0 0 75px black;
 }
@@ -216,6 +220,10 @@ html {
 
 #dialogContent .survivalCard, .dijitTooltip .survivalCard {
   background-position: right;
+}
+
+.placeCard,.survivalCard,.huntCard {
+  color: black;
 }
 
 @media only screen and (min-width: 740px) {
