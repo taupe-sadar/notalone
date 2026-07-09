@@ -1613,8 +1613,9 @@ define([
         var place = placeElement.id.split('_')[2];
         if (this.gamedatas.gamestate.token) {
           this.onMoveHuntToken(place);
-          dojo.removeClass('creature_token', 'selectable');
-          dojo.removeClass('target_token', 'selectable');
+          dojo.query("#creature_token,#target_token").forEach(function (element) {
+            dojo.removeClass(element, 'selectable');
+          });
         }
         break;
       case 'cataclysm':
