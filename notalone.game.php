@@ -55,12 +55,6 @@ class NotAlone extends Bga\GameFramework\Table
     'assimilation_counter' => 13,
     'marker_counter' => 14,
 
-    // token location, value will be between 1 and 10 (0 if not on artemia)
-    'creature_token' => 15,
-    // 11 to 23 when targeting adjacent places
-    'artemia_token' => 16,
-    'target_token' => 17,
-
     // Some locations can only be used 1x per turn
     'beach_used' => 18,
     'wreck_used' => 19,
@@ -137,7 +131,9 @@ class NotAlone extends Bga\GameFramework\Table
     $assimilationCounter = 5 + $playersNumber;
     self::setGameStateInitialValue('rescue_counter', $rescueCounter);
     self::setGameStateInitialValue('assimilation_counter', $assimilationCounter);
-    self::setGameStateInitialValue('creature_token', -1);
+    $this->bga->globals->set('creature_token', -1);
+    $this->bga->globals->set('artemia_token', 0);
+    $this->bga->globals->set('target_token', 0);
 
     // Init game statistics
     // (note: statistics used in this file must be defined in your stats.inc.php file)
@@ -295,9 +291,9 @@ class NotAlone extends Bga\GameFramework\Table
       $result['players'][$detourTarget]['detour'] = array('origin' => self::getGameStateValue('detour_origin'), 'destination' => self::getGameStateValue('detour_destination'));
     }
 
-    $result['creatureToken'] = self::getGameStateValue('creature_token');
-    $result['artemiaToken'] = self::getGameStateValue('artemia_token');
-    $result['targetToken'] = self::getGameStateValue('target_token');
+    $result['creatureToken'] = $this->bga->globals->get('creature_token');
+    $result['artemiaToken'] = $this->bga->globals->get('artemia_token');
+    $result['targetToken'] = $this->bga->globals->get('target_token');
 
     $potentialOngoingEffects = ['tracking', 'despair', 'force-field', 'sacrifice', 'smokescreen', 'anticipation', 'fierceness', 'interference', 'persecution', 'mutation', 'clone', 'mirage', 'scream', 'toxin', 'cataclysm', 'detour', 'detector', 'dodge'];
     $result['ongoingEffects'] = [];
@@ -305,12 +301,12 @@ class NotAlone extends Bga\GameFramework\Table
     foreach ($potentialOngoingEffects as $effect) {
       switch ($effect) {
       case 'force-field':
-        if ($state['phase'] == 1 && self::getGameStateValue('target_token') != 0) {
+        if ($state['phase'] == 1 && $this->bga->globals->get('target_token') != 0) {
           array_push($result['ongoingEffects'], $effect);
         }
         break;
       case 'mirage':
-        if (self::getGameStateValue('targeted_places_ineffective') == 1 && (self::getGameStateValue('target_token') > 10 || self::getGameStateValue('target_token') == -2)) {
+        if (self::getGameStateValue('targeted_places_ineffective') == 1 && ($this->bga->globals->get('target_token') > 10 || $this->bga->globals->get('target_token') == -2)) {
           array_push($result['ongoingEffects'], $effect);
         }
         break;
@@ -421,7 +417,7 @@ class NotAlone extends Bga\GameFramework\Table
 
   private function getCreaturePlaces()
   {
-    $creaturePlaces = array(self::getGameStateValue('creature_token'));
+    $creaturePlaces = array($this->bga->globals->get('creature_token'));
     if (self::getGameStateValue('clone') == 1) {
       $creaturePlaces = array_unique(array_merge($creaturePlaces, $this->getTargetedPlaces()));
     }
@@ -430,12 +426,12 @@ class NotAlone extends Bga\GameFramework\Table
 
   private function getArtemiaPlaces()
   {
-    return $this->getTokenPlaces(self::getGameStateValue('artemia_token'));
+    return $this->getTokenPlaces($this->bga->globals->get('artemia_token'));
   }
 
   private function getTargetedPlaces()
   {
-    return $this->getTokenPlaces(self::getGameStateValue('target_token'));
+    return $this->getTokenPlaces($this->bga->globals->get('target_token'));
   }
 
   private function getTokenPlaces($token)
@@ -966,7 +962,7 @@ class NotAlone extends Bga\GameFramework\Table
     if ($this->gamestate->getCurrentMainState()->name == 'forceField' && $tokenType != 'target') {
       throw new VisibleSystemException("You can only place the target token with Force Field.");
     }
-    $tokenState = self::getGameStateValue($tokenType . '_token');
+    $tokenState = $this->bga->globals->get($tokenType . '_token');
     if ($tokenState == 0) {
       throw new VisibleSystemException("This token is not available.");
     } else if ($tokenState > 0) {
@@ -974,7 +970,7 @@ class NotAlone extends Bga\GameFramework\Table
     } else if ($tokenState == -1 && ($position < 1 || $position > 10) || $tokenState == -2 && ($position < 11 || $position > 23)) {
       throw new VisibleSystemException("Invalid location for this token.");
     }
-    self::setGameStateValue($tokenType . '_token', $position);
+    $this->bga->globals->set($tokenType . '_token', $position);
     $notificationData = array('player_name' => self::getActivePlayerName(), 'tokenType' => $tokenType, 'position' => $position);
     if ($position <= 10) {
       switch ($tokenType) {
@@ -1403,7 +1399,7 @@ class NotAlone extends Bga\GameFramework\Table
       break;
     case 'force-field':
       $this->cancelExploration();
-      self::setGameStateValue('target_token', -2);
+      $this->bga->globals->set('target_token', -2);
       $this->gamestate->changeActivePlayer($playerId);
       $this->giveExtraTime($playerId);
       $this->gamestate->nextState($cardName);
@@ -1432,17 +1428,17 @@ class NotAlone extends Bga\GameFramework\Table
       }
       break;
     case 'virus':
-      if (self::getGameStateValue('artemia_token') > 0) {
+      if ($this->bga->globals->get('artemia_token') > 0) {
         $notificationData = $this->prepareNotificationDataWithCard('hunt', 'virus');
         $notificationData['player_name'] = self::getCurrentPlayerName();
         $notificationData['tokenType'] = 'artemia';
         $notificationData['card'] = 'virus';
         self::notifyAllPlayers("tokenTakenBack", clienttranslate('Using ${begin_card}${card_name}${end_card}, ${player_name} can take back the Artemia token and replace it on adjacent places.'), $notificationData);
       }
-      self::setGameStateValue('artemia_token', -2);
+      $this->bga->globals->set('artemia_token', -2);
       break;
     case 'mirage':
-      if (self::getGameStateValue('target_token') > 0) {
+      if ($this->bga->globals->get('target_token') > 0) {
         $notificationData = $this->prepareNotificationDataWithCard('hunt', 'mirage');
         $notificationData['player_name'] = self::getCurrentPlayerName();
         $notificationData['tokenType'] = 'target';
@@ -1450,7 +1446,7 @@ class NotAlone extends Bga\GameFramework\Table
         self::notifyAllPlayers("tokenTakenBack", clienttranslate('Using ${begin_card}${card_name}${end_card}, ${player_name} can take back the Target token and replace it on adjacent places.'), $notificationData);
       }
       self::setGameStateValue('targeted_places_ineffective', 1);
-      self::setGameStateValue('target_token', -2);
+      $this->bga->globals->set('target_token', -2);
       break;
     case 'toxin':
       self::setGameStateValue('targeted_places_ineffective', 1);
@@ -1470,13 +1466,13 @@ class NotAlone extends Bga\GameFramework\Table
     if ($this->huntCards[$cardName]['symbol'] != null) {
       switch ($this->huntCards[$cardName]['symbol']) {
       case 'Artemia':
-        if (self::getGameStateValue('artemia_token') == 0) {
-          self::setGameStateValue('artemia_token', -1);
+        if ($this->bga->globals->get('artemia_token') == 0) {
+          $this->bga->globals->set('artemia_token', -1);
         }
         break;
       case 'Target':
-        if (self::getGameStateValue('target_token') == 0) {
-          self::setGameStateValue('target_token', -1);
+        if ($this->bga->globals->get('target_token') == 0) {
+          $this->bga->globals->set('target_token', -1);
         }
         break;
       }
@@ -1564,7 +1560,7 @@ class NotAlone extends Bga\GameFramework\Table
       if ($state->name == 'artemiaTokenEffects') {
         throw new UserException(clienttranslate("This card must be played before the Artemia token effects resolution."));
       }
-      if (self::getGameStateValue('artemia_token') <= 0) {
+      if ($this->bga->globals->get('artemia_token') <= 0) {
         throw new UserException(clienttranslate("The Artemia token is not on a place card."));
       }
       $huntedLocations = $this->getLocations($playerId);
@@ -1590,7 +1586,7 @@ class NotAlone extends Bga\GameFramework\Table
       break;
     case 'hologram':
     case 'wrong-track':
-      if ($cardName == 'hologram' && self::getGameStateValue('artemia_token') <= 0) {
+      if ($cardName == 'hologram' && $this->bga->globals->get('artemia_token') <= 0) {
         throw new UserException(clienttranslate("The Artemia token is not on a place card."));
       }
       if ($state['name'] == 'artemiaTokenEffects') {
@@ -1931,11 +1927,11 @@ class NotAlone extends Bga\GameFramework\Table
 
   function actMoveHuntToken(string $tokenType,int $place)
   {
-    $tokenLocation = self::getGameStateValue($tokenType . '_token');
+    $tokenLocation = $this->bga->globals->get($tokenType . '_token');
     if (!in_array($place, $this->getPlacesAdjacentToToken($tokenLocation))) {
       throw new UserException(clienttranslate("This Place is not adjacent to the Hunt token."));
     }
-    self::setGameStateValue($tokenType . '_token', $place);
+    $this->bga->globals->set($tokenType . '_token', $place);
     $state = $this->gamestate->getCurrentMainState();
     switch ($tokenType) {
     case 'creature':
@@ -2047,18 +2043,18 @@ class NotAlone extends Bga\GameFramework\Table
   function argsHunting()
   {
     return array(
-    'creatureToken' => self::getGameStateValue('creature_token') < 0,
-    'artemiaToken' => self::getGameStateValue('artemia_token') < 0,
-    'artemia2AdjacentPlaces' => self::getGameStateValue('artemia_token') == -2,
-    'targetToken' => self::getGameStateValue('target_token') < 0,
-    'target2AdjacentPlaces' => self::getGameStateValue('target_token') == -2
+    'creatureToken' => $this->bga->globals->get('creature_token') < 0,
+    'artemiaToken' => $this->bga->globals->get('artemia_token') < 0,
+    'artemia2AdjacentPlaces' => $this->bga->globals->get('artemia_token') == -2,
+    'targetToken' => $this->bga->globals->get('target_token') < 0,
+    'target2AdjacentPlaces' => $this->bga->globals->get('target_token') == -2
     );
   }
 
   function argsTheLairState()
   {
     return array(
-    'place' => self::getGameStateValue('creature_token'),
+    'place' => $this->bga->globals->get('creature_token'),
     'clonePlaces' => self::getGameStateValue('clone') == 1 ? $this->getTargetedPlaces() : []
     );
   }
@@ -2091,13 +2087,13 @@ class NotAlone extends Bga\GameFramework\Table
 
   function argsHuntTokenAdjacentPlaces()
   {
-    return $this->getPlacesAdjacentToToken(self::getGameStateValue($this->gamestate->getCurrentMainState()['token'] . '_token'));
+    return $this->getPlacesAdjacentToToken($this->bga->globals->get($this->gamestate->getCurrentMainState()['token'] . '_token'));
   }
 
   function argsWrongTrackClone()
   {
-    $creatureToken = self::getGameStateValue('creature_token');
-    $targetToken = self::getGameStateValue('target_token');
+    $creatureToken = $this->bga->globals->get('creature_token');
+    $targetToken = $this->bga->globals->get('target_token');
     return array(
     'creature' => $this->getPlacesAdjacentToToken($creatureToken),
     'target' => $this->getPlacesAdjacentToToken($targetToken)
@@ -2147,7 +2143,7 @@ class NotAlone extends Bga\GameFramework\Table
 
   function stHunting()
   {
-    if (self::getGameStateValue('creature_token') >= 0 && self::getGameStateValue('artemia_token') >= 0 && self::getGameStateValue('target_token') >= 0) {
+    if ($this->bga->globals->get('creature_token') >= 0 && $this->bga->globals->get('artemia_token') >= 0 && $this->bga->globals->get('target_token') >= 0) {
       $this->gamestate->nextState("phase2Cards");
     }
   }
@@ -2300,7 +2296,7 @@ class NotAlone extends Bga\GameFramework\Table
         $this->giveExtraTime($currentPlayer);
         $location = current($targetedLocations);
         // We do not resolve places with an effective creature or artemia token
-        if (($location != self::getGameStateValue('creature_token') || self::getGameStateValue('dodge') == $currentPlayer)
+        if (($location != $this->bga->globals->get('creature_token') || self::getGameStateValue('dodge') == $currentPlayer)
             && (!in_array($location, $this->getArtemiaPlaces()) || self::getGameStateValue('detector') == $currentPlayer)) {
           $this->startHuntedLocationResolution($currentPlayer, $location);
           return;
@@ -2519,13 +2515,13 @@ class NotAlone extends Bga\GameFramework\Table
       $this->gamestate->nextState("exploration");
     }
 
-    self::setGameStateValue("creature_token", -1);
+    $this->bga->globals->set("creature_token", -1);
     if ($this->isArtemiaSymbolUnderRescueCounter()) {
-      self::setGameStateValue("artemia_token", -1);
+      $this->bga->globals->set("artemia_token", -1);
     } else {
-      self::setGameStateValue("artemia_token", 0);
+      $this->bga->globals->set("artemia_token", 0);
     }
-    self::setGameStateValue("target_token", 0);
+    $this->bga->globals->set("target_token", 0);
   }
 
   function stDoNothing()
@@ -2675,6 +2671,21 @@ class NotAlone extends Bga\GameFramework\Table
 
   function upgradeTableDb($from_version)
   {
+    if ($from_version <= 2510291217) {
+      $variables = [
+        15 => 'creature_token',
+        16 => 'artemia_token',
+        17 => 'target_token'
+      ];
+
+      foreach ($variables as $idx => $token) {
+        $values = self::getObjectListFromDB("SELECT * FROM global WHERE global_id = $idx");
+        $val = (count($values) > 0 )? $values[0]['global_value'] : 0;
+
+        $this->bga->globals->set($token, intval($val));
+      }
+    }
+
     // $from_version is the current version of this game database, in numerical form.
     // For example, if the game was running with a release of your game named "140430-1345",
     // $from_version is equal to 1404301345
