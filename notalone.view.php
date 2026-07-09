@@ -28,21 +28,19 @@ require_once(APP_BASE_PATH . "view/common/game.view.php");
 
 class view_notalone_notalone extends game_view
 {
-    /** @var NotAlone */
-    public $game;
+  /** @var NotAlone */
+  public $game;
 
-    function getGameName()
-    {
-        return "notalone";
-    }
+  function getGameName()
+  {
+    return "notalone";
+  }
 
-    function build_page($viewArgs)
-    {
-        $this->tpl['CHOOSE_A_CARD'] = self::_("Choose a card");
-        $this->tpl['ARTEMIA'] = self::_("Artemia");
-        $this->tpl['ONGOING_EFFECTS'] = self::_("Ongoing effects");
-        $this->tpl['DISCARDED'] = self::_("Discarded Hunt and Survival cards");
-    }
+  function build_page($viewArgs)
+  {
+    $this->tpl['CHOOSE_A_CARD'] = self::_("Choose a card");
+    $this->tpl['ARTEMIA'] = self::_("Artemia");
+    $this->tpl['ONGOING_EFFECTS'] = self::_("Ongoing effects");
+    $this->tpl['DISCARDED'] = self::_("Discarded Hunt and Survival cards");
+  }
 }
-  
-
