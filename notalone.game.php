@@ -30,6 +30,13 @@ class NotAlone extends Table
   public $survivalDeck;
   public $huntDeck;
 
+  function debugMode() {
+    if ($this->getBgaEnvironment() == 'studio') {
+      return 1;
+    }
+    return 0;
+  }
+
   function __construct()
   {
     // Your global variables labels:
@@ -166,7 +173,9 @@ class NotAlone extends Table
       $survivalCards[] = array('type' => $key, 'type_arg' => 0, 'nbr' => 1);
     }
     $this->survivalDeck->createCards($survivalCards, 'deck');
-    $this->survivalDeck->shuffle('deck');
+    if (!$this->debugMode()) {
+      $this->survivalDeck->shuffle('deck');
+    }
 
     // Shuffle the Hunt cards
     $huntCards = [];
@@ -174,7 +183,10 @@ class NotAlone extends Table
       $huntCards[] = array('type' => $key, 'type_arg' => 0, 'nbr' => 1);
     }
     $this->huntDeck->createCards($huntCards, 'deck');
-    $this->huntDeck->shuffle('deck');
+
+    if (!$this->debugMode()) {
+      $this->huntDeck->shuffle('deck');
+    }
 
     // Each player playing one of the Hunted takes a set of 5 Place cards numbered from 1 to 5.
     foreach ($players as $playerId => $player) {
@@ -823,13 +835,15 @@ class NotAlone extends Table
     self::setGameStateValue("board_side", $side);
     // The player playing the Creature draws 3 Hunt cards
     $creaturePlayerId = self::getGameStateValue('creature_player');
-    $huntCards = $this->huntDeck->pickCards(3, 'deck', $creaturePlayerId);
+    $numCards = $this->debugMode() ? 20 : 3;
+    $huntCards = $this->huntDeck->pickCards($numCards, 'deck', $creaturePlayerId);
     $this->gamestate->nextState();
 
     foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
       if ($playerId != $creaturePlayerId) {
-        $survivalCard = $this->survivalDeck->pickCard('deck', $playerId);
-        self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side, 'survivalCard' => $survivalCard));
+        $numCards = $this->debugMode() ? 15 : 1;
+        $survivalCards = $this->survivalDeck->pickCards($numCards, 'deck', $playerId);
+        self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side, 'survivalCards' => $survivalCards));
       } else {
         self::notifyPlayer($playerId, "huntCardsSeen", "", array('huntCards' => $huntCards));
         self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side));
@@ -2444,8 +2458,9 @@ class NotAlone extends Table
     }
 
     $huntCardsCount = $this->huntDeck->countCardInLocation('hand', $creaturePlayerId);
-    if ($huntCardsCount < 3) {
-      $huntCards = $this->huntDeck->pickCards(3 - $huntCardsCount, 'deck', $creaturePlayerId);
+    $cardLimit = $this->debugMode() ? 20 : 3;
+    if ($huntCardsCount < $cardLimit) {
+      $huntCards = $this->huntDeck->pickCards($cardLimit - $huntCardsCount, 'deck', $creaturePlayerId);
       self::notifyPlayer($creaturePlayerId, "huntCardsSeen", "", array('huntCards' => $huntCards));
       self::notifyAllPlayers("huntCardsDrawn", clienttranslate('${player_name} draws Hunt cards up to a hand of 3.'),
       array('playerId' => $creaturePlayerId, 'player_name' => self::loadPlayersBasicInfos()[$creaturePlayerId]['player_name']));

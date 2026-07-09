@@ -1802,7 +1802,9 @@ define([
         for (var placeNumber = 1; placeNumber <= 5; placeNumber++) {
           this.playerHand.addToStockWithId(placeNumber, placeNumber);
         }
-        this.playerHand.addToStockWithId(11, notification.args.survivalCard.type);
+        for (var survivalCard of notification.args.survivalCards) {
+          this.playerHand.addToStockWithId(11, survivalCard.type);
+        }
       }
     },
 
