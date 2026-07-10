@@ -372,7 +372,7 @@ class NotAlone extends Bga\GameFramework\Table
     $players = self::loadPlayersBasicInfos();
     $playerId = self::getPlayerAfter($creature);
     while ($playerId != $creature) {
-      $places = array_keys($placeCardsPlayed[$playerId]);
+      $places = array_map("strval", array_keys($placeCardsPlayed[$playerId]));
       if (sizeof($places) == 1) {
         self::notifyAllPlayers("explorationDone", clienttranslate('${player_name} plays one Place card.'),
         array('playerId' => $playerId, 'player_name' => $players[$playerId]['player_name'], 'played' => sizeof($places)));
@@ -596,7 +596,7 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getActivePlayerId();
     $this->takeBackFromDiscard($playerId, $place);
     self::notifyAllPlayers("discardedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon} ${place_name} from its discard.'),
-    array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => $place,
+    array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => strval($place),
     'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
   }
 
@@ -619,11 +619,11 @@ class NotAlone extends Bga\GameFramework\Table
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE location = 'RESOLVING'");
     if ($playedPlace == $powerUsed) {
       self::notifyAllPlayers("playedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon} ${place_name} using its power.'),
-      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => $playedPlace,
+      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => strval($playedPlace),
       'place_name' => $this->placeCards[$playedPlace]['name'], 'place_icon' => $this->getPlaceIcon($playedPlace)));
     } else {
       self::notifyAllPlayers("playedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon_1} ${place_name_1} using the power of ${place_icon_2} ${place_name_2}.'),
-      array('i18n' => array('place_name_1', 'place_name_2'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => $playedPlace,
+      array('i18n' => array('place_name_1', 'place_name_2'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => strval($playedPlace),
       'place_name_1' => $this->placeCards[$playedPlace]['name'],
       'place_icon_1' => $this->getPlaceIcon($playedPlace),
       'place_name_2' => $this->placeCards[$powerUsed]['name'],
@@ -921,7 +921,7 @@ class NotAlone extends Bga\GameFramework\Table
       $this->takeBackFromDiscard($playerId, $places[1]);
     }
     $placeCardsQuantity = self::getUniqueValueFromDb("SELECT count(*) FROM hunted_place_card WHERE location = 'HAND' AND hunted_player_id = '$playerId'");
-    $notificationData = array('playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'places' => $places,
+    $notificationData = array('playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'places' => array_map("strval", $places),
     'quantity' => 1, 'will_icon' => $this->getWillIcons(), 'total_place_cards' => $placeCardsQuantity);
     if (sizeof($places) == 2) {
       $notificationText = clienttranslate('${player_name} resists and loses ${will_icon}1 Will to take back ${place_icon_1} ${place_name_1} and ${place_icon_2} ${place_name_2} from its discard.');
@@ -1028,8 +1028,8 @@ class NotAlone extends Bga\GameFramework\Table
     self::DbQuery("UPDATE hunted_place_card SET location = 'PLAYED', discard_order = null WHERE hunted_player_id = $playerId AND place_number = $place");
     self::notifyAllPlayers("placeCardSwapped", clienttranslate('${player_name} swaps ${swapped_place_icon} ${swapped_place_name} with ${place_icon} ${place_name} from its discard.'),
     array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(),
-    'place' => $place, 'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place),
-    'swappedPlace' => $swappedPlace, 'swapped_place_name' => $this->placeCards[$swappedPlace]['name'], 'swapped_place_icon' => $this->getPlaceIcon($swappedPlace)));
+    'place' => strval($place), 'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place),
+    'swappedPlace' => strval($swappedPlace), 'swapped_place_name' => $this->placeCards[$swappedPlace]['name'], 'swapped_place_icon' => $this->getPlaceIcon($swappedPlace)));
     $this->gamestate->nextState('');
     $creature = self::getGameStateValue('creature_player');
     $this->gamestate->changeActivePlayer($creature);
@@ -1097,7 +1097,7 @@ class NotAlone extends Bga\GameFramework\Table
       throw new UserException(clienttranslate("You must select one of the Places you played this turn."));
     }
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND location = 'PLAYED' AND place_number <> $place");
-    self::notifyAllPlayers("chooseRiverPlaceCard", "", array('playerId' => $playerId, 'place' => $place));
+    self::notifyAllPlayers("chooseRiverPlaceCard", "", array('playerId' => $playerId, 'place' => strval($place)));
     $this->gamestate->setPlayerNonMultiactive($playerId, "");
   }
 
@@ -1137,7 +1137,7 @@ class NotAlone extends Bga\GameFramework\Table
     self::DbQuery("UPDATE place_card_reserve SET quantity = quantity-1 WHERE place_number = $place");
     self::DbQuery("INSERT INTO hunted_place_card (hunted_player_id, place_number, location) VALUES ($playerId, $place, 'HAND')");
     self::notifyAllPlayers("roverUsed", clienttranslate('${player_name} uses ${rover_icon} ${the_rover} to take ${place_icon} ${place_name} from the reserve.'),
-    array('i18n' => array('the_rover', 'place_name'), 'player' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => $place, 'quantityLeft' => $reserve - 1,
+    array('i18n' => array('the_rover', 'place_name'), 'player' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => strval($place), 'quantityLeft' => $reserve - 1,
     'the_rover' => $this->placeCards[5]['name'],
     'rover_icon' => $this->getPlaceIcon(5),
     'place_name' => $this->placeCards[$place]['name'],
@@ -1297,7 +1297,7 @@ class NotAlone extends Bga\GameFramework\Table
       }
       self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND place_number = $place");
       self::notifyAllPlayers("playedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon} ${place_name}.'),
-      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'place' => $place,
+      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'place' => strval($place),
       'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
       $this->gamestate->nextState("");
     } else {
@@ -1738,7 +1738,7 @@ class NotAlone extends Bga\GameFramework\Table
     }
     $this->addToDiscard($playerId, $place);
     self::notifyAllPlayers("placeDiscarded", clienttranslate('${player_name} discards ${place_icon} ${place_name}.'),
-    array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'place' => $place,
+    array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'place' => strval($place),
     'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
     if ($this->gamestate->isMultiactiveState()) {
       $this->gamestate->setPlayerNonMultiactive($playerId, "");
@@ -1757,7 +1757,7 @@ class NotAlone extends Bga\GameFramework\Table
     $this->takeBackFromDiscard($playerId, $places[1]);
     $placeCardsQuantity = self::getUniqueValueFromDb("SELECT count(*) FROM hunted_place_card WHERE location = 'HAND' AND hunted_player_id = '$playerId'");
     self::notifyAllPlayers("placeCardsTakenBack", clienttranslate('${player_name} takes back ${place_icon_1} ${place_name_1} and ${place_icon_2} ${place_name_2} from its discard.'),
-    array('i18n' => array('place_name_1', 'place_name_2'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'places' => $places,
+    array('i18n' => array('place_name_1', 'place_name_2'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'places' => array_map("strval", $places),
     'place_name_1' => $this->placeCards[$places[0]]['name'],
     'place_icon_1' => $this->getPlaceIcon($places[0]),
     'place_name_2' => $this->placeCards[$places[1]]['name'],
@@ -1834,7 +1834,7 @@ class NotAlone extends Bga\GameFramework\Table
       $this->addToDiscard($playerId, $place);
       self::notifyAllPlayers("placeDiscarded", clienttranslate('${player_name} discards ${place_icon} ${place_name}.'),
       array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(),
-      'place_name' => $this->placeCards[$place]['name'], 'place' => $place, 'place_icon' => $this->getPlaceIcon($place)));
+      'place_name' => $this->placeCards[$place]['name'], 'place' => strval($place), 'place_icon' => $this->getPlaceIcon($place)));
     }
     if ($state['type'] == 'multipleactiveplayer') {
       $this->gamestate->setPlayerNonMultiactive($playerId, "");
@@ -1877,10 +1877,10 @@ class NotAlone extends Bga\GameFramework\Table
     $creature = self::getGameStateValue('creature_player');
     foreach ($places as $place) {
       self::notifyPlayer($creature, "placeRevealed", clienttranslate('${player_name} reveals ${place_icon} ${place_name}.'),
-      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => $place,
+      array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getActivePlayerName(), 'place' => strval($place),
       'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
     }
-    self::notifyPlayer($creature, 'placesRevealed', '', array('player_name' => self::getActivePlayerName(), 'quantity' => count($places), 'places' => $places));
+    self::notifyPlayer($creature, 'placesRevealed', '', array('player_name' => self::getActivePlayerName(), 'quantity' => count($places), 'places' => array_map("strval", $places)));
     $this->gamestate->nextState("");
     $this->gamestate->changeActivePlayer($creature);
     $this->giveExtraTime($creature);
@@ -1957,7 +1957,7 @@ class NotAlone extends Bga\GameFramework\Table
     }
     self::notifyAllPlayers("huntTokenMoved", $text,
     array('i18n' => array('place_name'), 'player_name' => self::getActivePlayerName(), 'token' => $tokenType . '_token',
-    'place' => $place, 'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
+    'place' => strval($place), 'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
     if ($state->name == 'wrongTrack' && self::getGameStateValue('clone') == 1) {
       $this->gamestate->nextState("clone");
     } else {
@@ -1992,8 +1992,8 @@ class NotAlone extends Bga\GameFramework\Table
     'player_name' => self::getCurrentPlayerName(),
     'other_player' => $this->getPlayerNameForNotification(self::loadPlayersBasicInfos()[$huntedId]),
     'playerId' => $huntedId,
-    'origin' => $origin,
-    'destination' => $destination,
+    'origin' => strval($origin),
+    'destination' => strval($destination),
     'place_name_1' => $this->placeCards[$origin]['name'],
     'place_icon_1' => $this->getPlaceIcon($origin),
     'place_name_2' => $this->placeCards[$destination]['name'],

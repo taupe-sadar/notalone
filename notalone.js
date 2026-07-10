@@ -1084,7 +1084,7 @@ define([
     addPlayedPlace: function (playerId, place, from) {
       var player = this.gamedatas.players[playerId];
       var tooltipText;
-      if (place.toString().startsWith('?')) {
+      if (place.startsWith('?')) {
         player.discard.addToStockWithId(0, place, from);
         tooltipText = dojo.string.substitute(_('This place played by ${player} is not revealed yet.'), {player: player.name});
       } else {
@@ -1905,7 +1905,7 @@ define([
         var place = notification.args.places[i];
         if (player.discardedPlaces) {
           player.discard.removeFromStockById(place);
-          player.discardedPlaces.splice(player.discardedPlaces.indexOf(place.toString()), 1);
+          player.discardedPlaces.splice(player.discardedPlaces.indexOf(place), 1);
         }
         if (notification.args.playerId.toString() === this.player_id.toString()) {
           this.playerHand.addToStockWithId(place, place, 'discard_player_' + this.player_id);
@@ -2040,7 +2040,7 @@ define([
       if (notification.args.playerId.toString() !== this.player_id.toString()) {
         this.gamedatas.players[notification.args.playerId].discard.removeFromStock(0, 'place_cards_count_player_' + notification.args.playerId);
       } else {
-        var placeBackInHand = this.player.playedPlaces[0].toString() === notification.args.place.toString() ? this.player.playedPlaces[1] : this.player.playedPlaces[0];
+        var placeBackInHand = this.player.playedPlaces[0] === notification.args.place ? this.player.playedPlaces[1] : this.player.playedPlaces[0];
         this.playerHand.addToStockWithId(placeBackInHand, placeBackInHand, 'discard_player_' + this.player_id + '_item_' + placeBackInHand);
         this.player.discard.removeFromStockById(placeBackInHand);
         this.player.playedPlaces = [notification.args.place];
