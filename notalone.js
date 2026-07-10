@@ -1577,7 +1577,6 @@ define([
         }
         break;
       case 'doubleBack':
-        console.log(placeElement.id);
         this.bgaPerformAction('actTakeBackPlayedCard',{place: placeElement.id.split('_')[2]});
         break;
       }
@@ -1611,7 +1610,6 @@ define([
       var selectedItems = this.choiceStock.getSelectedItems();
       if (selectedItems.length === 1) {
         var card = selectedItems[0].id;
-        console.log(card);
         this.bgaPerformAction('actChooseSurvivalCard', {cardName: card});
       }
     },
