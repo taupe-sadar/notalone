@@ -964,29 +964,23 @@ define([
       var places = player.playedPlaces;
       for (var i = 0; i < places.length; i++) {
         var place = places[i];
-        if (!places.toString().startsWith('?') && dojo.query('#artemia_item_' + place + ' .huntedName[data-value="' + player.id + '"]').length === 0) {
-          if (player.detour && player.detour.origin === place) {
-            place = player.detour.destination;
-          }
+        if (!place.toString().startsWith('?'))
           this.displayPlayerOnPlace(player, place, animate);
-        }
       }
     },
 
     displayPlayerOnPlace: function (player, place, animate) {
-
       var tmpobj = {
         id: 'place_' + place + '_hunted_' + player.id,
         'data-value': player.id,
-        textContent: player.name
+        textContent: player.name,
+        'class': 'huntedName' + (animate ? ' showLater' : '')
       };
-      tmpobj['class'] = 'huntedName' + (animate ? ' showLater' : '');
-
 
       var huntedName = dojo.create("span", tmpobj, 'artemia_item_' + place);
       dojo.setStyle(huntedName, 'color', '#' + player.color);
       if (animate) {
-        var tempHtml = '<span data-value="' + huntedName + '" class="huntedName zoom-in" style="color: #' + player.color + ';">' + player.name + '</span>'
+        var tempHtml = '<span class="huntedName zoom-in" style="color: #' + player.color + ';">' + player.name + '</span>'
         this.slideTemporaryObject(tempHtml, 'overall-content', 'player_name_' + player.id, 'place_' + place + '_hunted_' + player.id, 1000);
       }
     },
@@ -1464,12 +1458,7 @@ define([
     },
 
     doSwap: function (place, swappedPlace) {
-      this.bgaPerformAction('actSwapPlaceCard', {place: place, swappedPlace: swappedPlace}).then(() => {
-        dojo.query('#artemia_item_' + swappedPlace + ' .huntedName[data-value="' + this.player_id + '"]').forEach(dojo.destroy);
-        this.displayPlayerOnPlace(this.player, place, false);
-        var swappedIndex = this.player.playedPlaces.indexOf(swappedPlace);
-        this.player.playedPlaces[swappedIndex] = place;
-      });
+      this.bgaPerformAction('actSwapPlaceCard', {place: place, swappedPlace: swappedPlace});
     },
 
     onResist: function () {
@@ -1959,7 +1948,9 @@ define([
     notif_placeCardsRevealed: function (notification) {
       var player = this.gamedatas.players[notification.args.playerId];
       player.playedPlaces = notification.args.places;
-      this.displayPlayerOnArtemia(player, true);
+      if (notification.args.playerId != this.player_id)
+        this.displayPlayerOnArtemia(player, true);
+
       for (var i = 0; i < player.playedPlaces.length; i++) {
         player.discard.removeFromStock(0);
         this.addPlayedPlace(notification.args.playerId, player.playedPlaces[i]);
@@ -2255,6 +2246,11 @@ define([
       player.discard.items[swappedIndex] = {id: notification.args.swappedPlace, type: notification.args.swappedPlace};
       if (this.player_id.toString() === playerId) {
         player.discard.items[player.discard.items.length - 1] = {id: notification.args.place, type: notification.args.place};
+
+        dojo.query('#artemia_item_' + notification.args.swappedPlace + ' .huntedName[data-value="' + this.player_id + '"]').forEach(dojo.destroy);
+        this.displayPlayerOnPlace(this.player, notification.args.place, false);
+        var swappedIndex = this.player.playedPlaces.indexOf(notification.args.swappedPlace);
+        this.player.playedPlaces[swappedIndex] = notification.args.place;
       }
       player.discard.updateDisplay();
       if (this.player_id.toString() === playerId) {
