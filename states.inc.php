@@ -52,17 +52,6 @@
 
 $machinestates = array(
 
-  // The initial state. Please do not modify.
-  1 => array(
-    "name" => "gameSetup",
-    "description" => "",
-    "type" => "manager",
-    "action" => "stGameSetup",
-    "transitions" => array("" => 2)
-  ),
-
-  // Note: ID=2 => your first state
-
   2 => array(
     "name" => "boardSetup",
     "description" => clienttranslate('You crashed on Artemia. You are Not Alone. ${actplayer} is hunting you! (${actplayer} must choose the board side)'),
@@ -619,17 +608,6 @@ $machinestates = array(
     "type" => "game",
     "action" => "stDoNothing",
     "transitions" => array("hunting" => 4, "anticipation" => 23, "ascendancy" => 24, "ascendancyDiscard" => 25, "phobia" => 27, "phobiaSelectPlacesToShow" => 28, "hologram" => 33, "wrong-track" => 34, "cataclysm" => 36, "detour" => 37),
-    "phase" => 0
-  ),
-
-  // Final state.
-  // Please do not modify.
-  99 => array(
-    "name" => "gameEnd",
-    "description" => clienttranslate("End of game"),
-    "type" => "manager",
-    "action" => "stGameEnd",
-    "args" => "argGameEnd",
     "phase" => 0
   )
 );

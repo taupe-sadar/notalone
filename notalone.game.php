@@ -195,6 +195,9 @@ class NotAlone extends Table
           VALUES ($playerId, 1, 'HAND'), ($playerId, 2, 'HAND'), ($playerId, 3, 'HAND'), ($playerId, 4, 'HAND'), ($playerId, 5, 'HAND')");
       }
     }
+
+    // Note: ID=2 => your first state
+    return 2;
   }
 
   function getAdminPlayerID() {
