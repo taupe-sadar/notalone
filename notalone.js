@@ -57,7 +57,92 @@ define([
             "gamedatas" argument contains all datas retrieved by your "getAllDatas" PHP method.
     */
 
+    mainBoard: function() {
+      var htmlLines = [
+        '<div id="hand_zone" class="cardsZone">',
+        '  <div id="hand"></div>',
+        '</div>',
+
+        '<div id="choice_zone" class="cardsZone hidden">',
+        '  <h2>' + _("Choose a card") + '</h2>',
+        '</div>',
+
+        '<div id="artemia_zone" class="cardsZone">',
+        '  <div id="artemia_wrap">',
+        '    <h2>' + _("Artemia") + '</h2>',
+        '    <div id="artemia_tokens_11" class="huntTokensWrapper adjacentPlaces firstRow"></div>',
+        '    <div id="artemia_tokens_12" class="huntTokensWrapper adjacentPlaces firstRow"></div>',
+        '    <div id="artemia_tokens_13" class="huntTokensWrapper adjacentPlaces firstRow"></div>',
+        '    <div id="artemia_tokens_14" class="huntTokensWrapper adjacentPlaces firstRow"></div>',
+        '    <div id="artemia_tokens_15" class="huntTokensWrapper adjacentPlaces"></div>',
+        '    <div id="artemia_tokens_16" class="huntTokensWrapper adjacentPlaces"></div>',
+        '    <div id="artemia_tokens_17" class="huntTokensWrapper adjacentPlaces"></div>',
+        '    <div id="artemia_tokens_18" class="huntTokensWrapper adjacentPlaces"></div>',
+        '    <div id="artemia_tokens_19" class="huntTokensWrapper adjacentPlaces"></div>',
+        '    <div id="artemia_tokens_20" class="huntTokensWrapper adjacentPlaces secondRow"></div>',
+        '    <div id="artemia_tokens_21" class="huntTokensWrapper adjacentPlaces secondRow"></div>',
+        '    <div id="artemia_tokens_22" class="huntTokensWrapper adjacentPlaces secondRow"></div>',
+        '    <div id="artemia_tokens_23" class="huntTokensWrapper adjacentPlaces secondRow"></div>',
+
+        '    <div id="artemia"></div>',
+        '  </div>',
+        '  <div id="place_cards_reserve">',
+        '    <p id="reserve_6"></p>',
+        '    <p id="reserve_7"></p>',
+        '    <p id="reserve_8"></p>',
+        '    <p id="reserve_9"></p>',
+        '    <p id="reserve_10"></p>',
+        '  </div>',
+        '</div>',
+
+        '<div id="ongoing_effects_zone" class="cardsZone hidden">',
+        '  <h2>' + _("Ongoing effects") + '</h2>',
+        '  <div id="ongoingEffects"></div>',
+        '</div>',
+
+        '<div id="hunt_survival_cards_discard_zone" class="cardsZone">',
+        '  <h2>' + _("Discarded Hunt and Survival cards") + '</h2>',
+        '  <div id="huntDiscard"></div>',
+        '  <div id="survivalDiscard"></div>',
+        '</div>'
+      ];
+      return htmlLines.join("\n");
+    },
+    countersBoard: function (isTempBoard, boardSide, rescueCounter, assimilationCounter) {
+      var temp_suffix = isTempBoard ? '_temp' : '';
+      var htmlLines = [
+        '<div id="board' + temp_suffix + '" class="board">',
+        '  <img src="' + g_gamethemeurl + 'img/board_' + boardSide + '.jpg"/>',
+        '  <div id="rescueCounter' + temp_suffix + '" class="counter rescueCounter" data-value="' + rescueCounter + '"></div>',
+        '  <div id="assimilationCounter' + temp_suffix + '" class="counter assimilationCounter" data-value="' + assimilationCounter + '"></div>',
+        '</div>'
+      ];
+      return htmlLines.join("\n");
+    },
+    creatureBoard: function() {
+      var htmlLines = [
+        '<div class="playerElements">',
+        '  <span id="hunt_cards_count" class="cardsCount huntCardsCount">0</span>',
+        '  <span id="hunt_deck_count" class="deckCount huntDeckCount">0</span>',
+        '  <span id="survival_deck_count" class="deckCount survivalDeckCount">0</span>',
+        '</div>'
+      ];
+      return htmlLines.join("\n");
+    },
+    huntedBoard: function(playerId) {
+      var htmlLines = [
+        '<div class="playerElements">',
+        '  <span id="place_cards_count_player_' + playerId + '" class="cardsCount placeCardsCount">0</span>',
+        '  <span id="survival_cards_count_player_' + playerId + '" class="cardsCount survivalCardsCount">0</span>',
+        '  <div id="will_counters_player_' + playerId + '" class="willCounters"></div>',
+        '</div>',
+        '<div class="playerDiscardStock" id="discard_player_' + playerId + '"></div>'
+      ];
+      return htmlLines.join("\n");
+    },
     setup: function (gamedatas) {
+
+      this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', this.mainBoard());
 
       this.player = gamedatas.players[this.player_id];
 
@@ -95,7 +180,7 @@ define([
 
           // Hunted will counters
           if (player.hasOwnProperty('willCounters')) {
-            dojo.place(this.format_block('jstpl_hunted_board', player), $('player_board_' + playerId));
+            this.bga.playerPanels.getElement(playerId).insertAdjacentHTML('beforeend', this.huntedBoard(playerId));
             this.willCounters[playerId] = new ebg.stock();
             this.willCounters[playerId].setSelectionMode(0);
             this.willCounters[playerId].create(this, $('will_counters_player_' + playerId), 30, 30);
@@ -146,7 +231,7 @@ define([
             }
           } else {
             // Creature player board
-            dojo.place(this.format_block('jstpl_creature_board', player), $('player_board_' + playerId));
+            this.bga.playerPanels.getElement(playerId).insertAdjacentHTML('beforeend', this.creatureBoard());
             player.huntCardsCounter = new ebg.counter();
             player.huntCardsCounter.create('hunt_cards_count');
             this.setPlayerHuntCardsSize(playerId, player.huntCardsSize);
@@ -792,14 +877,7 @@ define([
     //// Utility methods
 
     displayBoard: function () {
-      dojo.place(this.format_block('jstpl_board',
-      {
-        temp: '',
-        boardSide: this.gamedatas.boardSide,
-        rescueCounter: this.gamedatas.rescueCounter,
-        assimilationCounter: this.gamedatas.assimilationCounter
-      }),
-      'ongoing_effects_zone', 'after');
+      dojo.place(this.countersBoard(false, this.gamedatas.boardSide, this.gamedatas.rescueCounter, this.gamedatas.assimilationCounter), 'ongoing_effects_zone', 'after');
       this.addTooltip('rescueCounter', _('Rescue counter'), '');
       this.addTooltip('assimilationCounter', _('Assimilation counter'), '');
     },
@@ -1201,13 +1279,7 @@ define([
     moveBoardIntoView: function () {
       var boardPosition = dojo.position('board');
       dojo.setStyle('board', 'visibility', 'hidden');
-      dojo.place(this.format_block('jstpl_board',
-      {
-        temp: '_temp',
-        boardSide: this.gamedatas.boardSide,
-        rescueCounter: this.gamedatas.rescueCounter,
-        assimilationCounter: this.gamedatas.assimilationCounter
-      }), 'game_play_area');
+      dojo.place(this.countersBoard(true, this.gamedatas.boardSide, this.gamedatas.rescueCounter, this.gamedatas.assimilationCounter), 'game_play_area');
       dojo.setStyle('board_temp', 'width', boardPosition.w + 'px');
       dojo.setStyle('board_temp', 'top', boardPosition.y + 'px');
       setTimeout(function () {
