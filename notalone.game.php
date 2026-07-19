@@ -92,13 +92,11 @@ class NotAlone extends Bga\GameFramework\Table
     'game_designer_expert_variant' => 100
     ));
 
-    $this->survivalDeck = self::getNew("module.common.deck");
-    $this->survivalDeck->init("survival_card");
+    $this->survivalDeck = $this->deckFactory->createDeck("survival_card");
     $this->survivalDeck->autoreshuffle = true;
     $this->survivalDeck->autoreshuffle_trigger = array('obj' => $this, 'method' => 'survivalDeckShuffled');
 
-    $this->huntDeck = self::getNew("module.common.deck");
-    $this->huntDeck->init("hunt_card");
+    $this->huntDeck = $this->deckFactory->createDeck("hunt_card");
     $this->huntDeck->autoreshuffle = true;
     $this->huntDeck->autoreshuffle_trigger = array('obj' => $this, 'method' => 'huntDeckShuffled');
   }
