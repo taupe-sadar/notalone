@@ -2015,7 +2015,7 @@ define([
       this.moveBoardIntoView();
       for (var huntedPlayerId in this.gamedatas.players) {
         if (this.gamedatas.players.hasOwnProperty(huntedPlayerId) && huntedPlayerId !== this.gamedatas.creaturePlayer) {
-          this.scoreCtrl[huntedPlayerId].incValue(1);
+          this.bga.playerPanels.getScoreCounter(huntedPlayerId).incValue(1);
         }
       }
       var self = this;
@@ -2031,7 +2031,7 @@ define([
 
     notif_assimilationCounterMoved: function (notification) {
       this.moveBoardIntoView();
-      this.scoreCtrl[this.gamedatas.creaturePlayer].incValue(1);
+      this.bga.playerPanels.getScoreCounter(this.gamedatas.creaturePlayer).incValue(1);
       var self = this;
       setTimeout(function () {
         dojo.attr("assimilationCounter", "data-value", notification.args.assimilationCounter);
