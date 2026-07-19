@@ -1967,7 +1967,7 @@ define([
       dojo.create("div", tmpobj, "artemia_tokens_" + notification.args.position);
       this.slideTemporaryObject('<div class="' + notification.args.tokenType + ' huntToken temp zoom-in"></div>', 'overall-content', 'overall_player_board_' + this.gamedatas.creaturePlayer, notification.args.tokenType + '_token', 1000);
       this.addTooltip(notification.args.tokenType + '_token', _(notification.args.tokenType === 'creature' ? 'Creature token' : notification.args.tokenType === 'artemia' ? 'Artemia token' : 'Target token'), '');
-      playSound('notalone-' + notification.args.tokenType);
+      this.bga.sounds.play('notalone-' + notification.args.tokenType);
     },
 
     notif_tokenTakenBack: function (notification) {
