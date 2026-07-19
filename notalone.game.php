@@ -19,7 +19,9 @@
 
 use \Bga\GameFramework\Actions\Types\IntArrayParam;
 use \Bga\GameFramework\Actions\CheckAction;
-
+use \Bga\GameFramework\UserException;
+use \Bga\GameFramework\NotificationMessage;
+use \Bga\GameFramework\VisibleSystemException;
 
 class NotAlone extends Bga\GameFramework\Table
 {
@@ -608,7 +610,7 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $discardOrder = self::getUniqueValueFromDB("SELECT discard_order FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place AND location = 'DISCARD'");
     if ($discardOrder == null) {
-      throw new BgaVisibleSystemException("This place is not in your discard.");
+      throw new VisibleSystemException("This place is not in your discard.");
     }
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND place_number = $place");
     self::DbQuery("UPDATE hunted_place_card SET discard_order = discard_order - 1 WHERE hunted_player_id = $playerId AND discard_order > $discardOrder");
@@ -669,7 +671,7 @@ class NotAlone extends Bga\GameFramework\Table
       return $place2 == 5 || $place2 == 9;
       break;
     default:
-      throw new BgaVisibleSystemException("This is not a place number: " . $place1);
+      throw new VisibleSystemException("This is not a place number: " . $place1);
     }
   }
 
@@ -842,7 +844,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actChooseBoardSide(int $side)
   {
     if ($side != 1 && $side != 2) {
-      throw new BgaVisibleSystemException("Illegal board side: " . $side);
+      throw new VisibleSystemException("Illegal board side: " . $side);
     }
     self::setGameStateValue("board_side", $side);
     // The player playing the Creature draws 3 Hunt cards
@@ -874,7 +876,7 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getCurrentPlayerId();
     $willCounters = self::getUniqueValueFromDB("SELECT will_counters FROM player WHERE player_id = $playerId");
     if ($willCounters == 0) {
-      throw new BgaUserException(self::_("You lost your 3 Will counters. You must Give Up."));
+      throw new UserException(clienttranslate("You lost your 3 Will counters. You must Give Up."));
     }
     if (empty($places)) {
       // Cancelling exploration
@@ -884,17 +886,17 @@ class NotAlone extends Bga\GameFramework\Table
     }
     $placePendingEffect = self::getUniqueValueFromDB("SELECT place_pending_effect FROM player WHERE player_id = $playerId");
     if ($placePendingEffect != null && sizeof($places) != 2) {
-      throw new BgaVisibleSystemException("You must select 2 Place cards.");
+      throw new VisibleSystemException("You must select 2 Place cards.");
     }
     if ($placePendingEffect == null && sizeof($places) != 1) {
-      throw new BgaVisibleSystemException("You must select one Place card.");
+      throw new VisibleSystemException("You must select one Place card.");
     }
     $joinedPlaces = join(',', $places);
     if (sizeof($places) != self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number IN ($joinedPlaces) AND location IN ('HAND', 'PLAYED')")) {
-      throw new BgaVisibleSystemException("You can only play cards from your hand.");
+      throw new VisibleSystemException("You can only play cards from your hand.");
     }
     if (!empty(array_intersect($places, $this->getTargetedPlaces()))) {
-      throw new BgaUserException(self::_('You cannot play a Place targeted by "Force Field"'));
+      throw new UserException(clienttranslate('You cannot play a Place targeted by "Force Field"'));
     }
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND location = 'PLAYED'");
     self::DbQuery("UPDATE hunted_place_card SET location = 'PLAYED' WHERE hunted_player_id = $playerId AND place_number IN ($joinedPlaces)");
@@ -906,18 +908,18 @@ class NotAlone extends Bga\GameFramework\Table
   function actResist(#[IntArrayParam()] array $places)
   {
     if (sizeof($places) == 0) {
-      throw new BgaVisibleSystemException("You must take back at least one place card.");
+      throw new VisibleSystemException("You must take back at least one place card.");
     } else if (sizeof($places) > 2) {
-      throw new BgaVisibleSystemException("You cannot only take 2 places cards at a time.");
+      throw new VisibleSystemException("You cannot only take 2 places cards at a time.");
     }
     $playerId = self::getCurrentPlayerId();
     $joinedPlaces = join(',', $places);
     if (sizeof($places) != self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number IN ($joinedPlaces) AND location = 'DISCARD'")) {
-      throw new BgaVisibleSystemException("You can only take back Place cards from your discard when you Resist.");
+      throw new VisibleSystemException("You can only take back Place cards from your discard when you Resist.");
     }
     $willCounters = self::getUniqueValueFromDB("SELECT will_counters FROM player WHERE player_id = $playerId");
     if ($willCounters == 0) {
-      throw new BgaUserException(self::_("You lost your 3 Will counters. You must Give Up."));
+      throw new UserException(clienttranslate("You lost your 3 Will counters. You must Give Up."));
     }
     self::DbQuery("UPDATE player SET will_counters = $willCounters - 1 WHERE player_id = $playerId");
     $this->takeBackFromDiscard($playerId, $places[0]);
@@ -950,7 +952,7 @@ class NotAlone extends Bga\GameFramework\Table
     $willCounters = self::getUniqueValueFromDB("SELECT will_counters FROM player WHERE player_id = $playerId");
     $discardPlaces = self::getCollectionFromDB("SELECT place_number FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'DISCARD'", true);
     if ($willCounters == 3 && empty($discardPlaces)) {
-      throw new BgaUserException(self::_("You cannot Give Up: you have all your Will counters and all your places in hand."));
+      throw new UserException(clienttranslate("You cannot Give Up: you have all your Will counters and all your places in hand."));
     }
     self::DbQuery("UPDATE player SET will_counters = 3 WHERE player_id = $playerId");
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND', discard_order = null WHERE hunted_player_id = $playerId AND location = 'DISCARD'");
@@ -964,15 +966,15 @@ class NotAlone extends Bga\GameFramework\Table
   function actPlaceToken(string $tokenType, int $position)
   {
     if ($this->gamestate->getCurrentMainState()->name == 'forceField' && $tokenType != 'target') {
-      throw new BgaVisibleSystemException("You can only place the target token with Force Field.");
+      throw new VisibleSystemException("You can only place the target token with Force Field.");
     }
     $tokenState = self::getGameStateValue($tokenType . '_token');
     if ($tokenState == 0) {
-      throw new BgaVisibleSystemException("This token is not available.");
+      throw new VisibleSystemException("This token is not available.");
     } else if ($tokenState > 0) {
-      throw new BgaVisibleSystemException("This token is already placed.");
+      throw new VisibleSystemException("This token is already placed.");
     } else if ($tokenState == -1 && ($position < 1 || $position > 10) || $tokenState == -2 && ($position < 11 || $position > 23)) {
-      throw new BgaVisibleSystemException("Invalid location for this token.");
+      throw new VisibleSystemException("Invalid location for this token.");
     }
     self::setGameStateValue($tokenType . '_token', $position);
     $notificationData = array('player_name' => self::getActivePlayerName(), 'tokenType' => $tokenType, 'position' => $position);
@@ -1023,10 +1025,10 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getActivePlayerId();
     $discardOrder = self::getUniqueValueFromDB("SELECT discard_order FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place AND location = 'DISCARD'");
     if ($discardOrder == null) {
-      throw new BgaVisibleSystemException("This place is not in your discard.");
+      throw new VisibleSystemException("This place is not in your discard.");
     }
     if (self::getUniqueValueFromDB("SELECT location FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $swappedPlace") != 'PLAYED') {
-      throw new BgaVisibleSystemException("You did no play this place.");
+      throw new VisibleSystemException("You did no play this place.");
     }
     self::DbQuery("UPDATE hunted_place_card SET location = 'DISCARD', discard_order = $discardOrder WHERE hunted_player_id = $playerId AND place_number = $swappedPlace");
     self::DbQuery("UPDATE hunted_place_card SET location = 'PLAYED', discard_order = null WHERE hunted_player_id = $playerId AND place_number = $place");
@@ -1056,12 +1058,12 @@ class NotAlone extends Bga\GameFramework\Table
   function actCopyCreaturePlace(int $place)
   {
     if (!in_array($place, $this->getCreaturePlaces())) {
-      throw new BgaVisibleSystemException("The Creature is not on this place.");
+      throw new VisibleSystemException("The Creature is not on this place.");
     }
     if ($place == 10) {
-      throw new BgaUserException(self::_("You may not copy the Artefact."));
+      throw new UserException(clienttranslate("You may not copy the Artefact."));
     } else if ($place == 1) {
-      throw new BgaUserException(self::_("Congratulation, you invented the perpetual motion!"));
+      throw new UserException(clienttranslate("Congratulation, you invented the perpetual motion!"));
     }
     $this->gamestate->nextState($place);
     self::notifyAllPlayers("creatureLocationCopied", clienttranslate('${player_name} uses ${lair_icon} ${the_lair} to copy ${place_icon} ${place_name}.'),
@@ -1085,7 +1087,7 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getActivePlayerId();
     $placePendingEffect = self::getUniqueValueFromDB("SELECT place_pending_effect FROM player WHERE player_id = $playerId");
     if ($placePendingEffect != null) {
-      throw new BgaUserException(self::_("You cannot use The River and The Artefact at the same turn."));
+      throw new UserException(clienttranslate("You cannot use The River and The Artefact at the same turn."));
     }
     self::DbQuery("UPDATE player SET place_pending_effect = 3 WHERE player_id = $playerId");
     self::notifyAllPlayers("riverUsed", clienttranslate('${player_name} uses ${place_icon} ${place_name}.'),
@@ -1098,7 +1100,7 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $playerId = self::getCurrentPlayerId();
     if (self::getObjectFromDB("SELECT 1 FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place AND location = 'PLAYED'") == null) {
-      throw new BgaUserException(self::_("You must select one of the Places you played this turn."));
+      throw new UserException(clienttranslate("You must select one of the Places you played this turn."));
     }
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND location = 'PLAYED' AND place_number <> $place");
     self::notifyAllPlayers("chooseRiverPlaceCard", "", array('playerId' => $playerId, 'place' => $place));
@@ -1108,7 +1110,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actTheBeach()
   {
     if (self::getGameStateValue('beach_used') == 1) {
-      throw new BgaUserException(self::_("The Beach has already been used this turn."));
+      throw new UserException(clienttranslate("The Beach has already been used this turn."));
     }
     $notificationData = array('i18n' => array('the_beach'), 'playerId' => self::getActivePlayerId(), 'player_name' => self::getActivePlayerName(),
     'the_beach' => $this->placeCards[4]['name'], 'beach_icon' => $this->getPlaceIcon(4));
@@ -1128,15 +1130,15 @@ class NotAlone extends Bga\GameFramework\Table
   function actTheRover(int $place)
   {
     if ($place < 1 || $place > 10) {
-      throw new BgaVisibleSystemException("Illegal place number: " . $place);
+      throw new VisibleSystemException("Illegal place number: " . $place);
     }
     $playerId = self::getActivePlayerId();
     if ($this->hasPlaceCard($playerId, $place)) {
-      throw new BgaUserException(self::_("You already own this Place card"));
+      throw new UserException(clienttranslate("You already own this Place card"));
     }
     $reserve = self::getUniqueValueFromDB("SELECT quantity FROM place_card_reserve WHERE place_number = $place");
     if ($reserve < 1) {
-      throw new BgaUserException(self::_("This place is no longer available in the reserve"));
+      throw new UserException(clienttranslate("This place is no longer available in the reserve"));
     }
     self::DbQuery("UPDATE place_card_reserve SET quantity = quantity-1 WHERE place_number = $place");
     self::DbQuery("INSERT INTO hunted_place_card (hunted_player_id, place_number, location) VALUES ($playerId, $place, 'HAND')");
@@ -1152,7 +1154,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actTheSwamp(#[IntArrayParam()] array $places)
   {
     if (count($places) > 2) {
-      throw new BgaUserException(self::_("You cannot take back more than 2 Place cards"));
+      throw new UserException(clienttranslate("You cannot take back more than 2 Place cards"));
     }
     $this->takeBackResolvedPlace();
     foreach ($places as $place) {
@@ -1164,11 +1166,11 @@ class NotAlone extends Bga\GameFramework\Table
   function actTheShelter()
   {
     if (self::getGameStateValue('despair') == 1) {
-      throw new BgaUserException(self::_('No survival cards can be drawn this turn because the Creature played "Despair".'));
+      throw new UserException(clienttranslate('No survival cards can be drawn this turn because the Creature played "Despair".'));
     }
     $survivalCards = $this->survivalDeck->pickCardsForLocation(2, 'deck', 'choice');
     if (count($survivalCards) == 0) {
-      throw new BgaUserException(self::_("All the Survival cards are already in the Hunted players hands"));
+      throw new UserException(clienttranslate("All the Survival cards are already in the Hunted players hands"));
     }
     $numCardsText = (count($survivalCards) == 1)?
       clienttranslate('${player_name} uses ${place_icon} ${place_name} to draw the last Survival card.'):
@@ -1185,11 +1187,11 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $cards = $this->survivalDeck->getCardsOfType($cardName);
     if (empty($cards)) {
-      throw new BgaVisibleSystemException("Unexpected survival card: " . $cardName);
+      throw new VisibleSystemException("Unexpected survival card: " . $cardName);
     }
     $pickedCard = array_pop($cards);
     if ($pickedCard['location'] != 'choice') {
-      throw new BgaVisibleSystemException("This survival card cannot be chosen: " . $cardName);
+      throw new VisibleSystemException("This survival card cannot be chosen: " . $cardName);
     }
     $playerId = self::getActivePlayerId();
     $this->survivalDeck->moveCard($pickedCard['id'], 'hand', $playerId);
@@ -1217,7 +1219,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actTheWreck()
   {
     if (self::getGameStateValue('wreck_used') == 1) {
-      throw new BgaUserException(self::_("The Wreck has already been used this turn."));
+      throw new UserException(clienttranslate("The Wreck has already been used this turn."));
     }
     $rescueCounter = $this->moveRescueCounter(clienttranslate('${player_name} uses ${place_icon} ${place_name} to move the ${begin_rescue}Rescue counter${end_rescue} forward 1 space.'),
     array('i18n' => array('place_name'), 'playerId' => self::getActivePlayerId(), 'player_name' => self::getActivePlayerName(),
@@ -1232,7 +1234,7 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $willCounters = self::getUniqueValueFromDB("SELECT will_counters FROM player WHERE player_id = $playerId");
     if ($willCounters != 1 && $willCounters != 2) {
-      throw new BgaVisibleSystemException("Illegal player: " . $playerId);
+      throw new VisibleSystemException("Illegal player: " . $playerId);
     }
     self::DbQuery("UPDATE player SET will_counters = $willCounters+1 WHERE player_id = $playerId");
     $activePlayerId = self::getActivePlayerId();
@@ -1250,7 +1252,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actDrawSurvivalCard()
   {
     if (self::getGameStateValue('despair') == 1) {
-      throw new BgaUserException(self::_('No survival cards can be drawn this turn because the Creature played "Despair".'));
+      throw new UserException(clienttranslate('No survival cards can be drawn this turn because the Creature played "Despair".'));
     }
     $playerId = self::getActivePlayerId();
     $survivalCard = $this->survivalDeck->pickCard('deck', $playerId);
@@ -1268,7 +1270,7 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getActivePlayerId();
     $placePendingEffect = self::getUniqueValueFromDB("SELECT place_pending_effect FROM player WHERE player_id = $playerId");
     if ($placePendingEffect != null) {
-      throw new BgaUserException(self::_("You cannot use The River and The Artefact at the same turn."));
+      throw new UserException(clienttranslate("You cannot use The River and The Artefact at the same turn."));
     }
     self::DbQuery("UPDATE player SET place_pending_effect = 10 WHERE player_id = $playerId");
     self::notifyAllPlayers("artefactUsed", clienttranslate('${player_name} uses ${place_icon} ${place_name}.'),
@@ -1281,7 +1283,7 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $playerId = self::getActivePlayerId();
     if (!in_array($place, $this->getLocations($playerId))) {
-      throw new BgaUserException(self::_("You must select one of the Places you played this turn."));
+      throw new UserException(clienttranslate("You must select one of the Places you played this turn."));
     }
     $this->startHuntedLocationResolution($playerId, $place);
   }
@@ -1297,7 +1299,7 @@ class NotAlone extends Bga\GameFramework\Table
     if ($this->gamestate->getCurrentMainState()->name == 'doubleBack') {
       $playerId = self::getActivePlayerId();
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place AND location IN ('REVEALED', 'RESOLVED')") != 1) {
-        throw new BgaVisibleSystemException("You cannot take back this card");
+        throw new VisibleSystemException("You cannot take back this card");
       }
       self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE hunted_player_id = $playerId AND place_number = $place");
       self::notifyAllPlayers("playedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon} ${place_name}.'),
@@ -1314,26 +1316,26 @@ class NotAlone extends Bga\GameFramework\Table
   function actPlayHuntCard(string $cardName)
   {
     if (self::getGameStateValue('sacrifice') == 1) {
-      throw new BgaUserException(self::_('No Hunt cards can be played this turn because the Hunted played "Sacrifice".'));
+      throw new UserException(clienttranslate('No Hunt cards can be played this turn because the Hunted played "Sacrifice".'));
     }
     $playerId = self::getCurrentPlayerId();
     if ($this->cardLeftThisTurnFor($playerId) == 0) {
-      throw new BgaUserException(self::_('You already played all the Hunt cards you were allowed to play this turn.'));
+      throw new UserException(clienttranslate('You already played all the Hunt cards you were allowed to play this turn.'));
     }
     $cards = $this->huntDeck->getCardsOfType($cardName);
     if (empty($cards)) {
-      throw new BgaVisibleSystemException("Unexpected hunt card: " . $cardName);
+      throw new VisibleSystemException("Unexpected hunt card: " . $cardName);
     }
     $card = array_pop($cards);
     if ($card['location'] != 'hand' && $card['card_location_arg'] != $playerId) {
-      throw new BgaVisibleSystemException("This card is not in your hand: " . $cardName);
+      throw new VisibleSystemException("This card is not in your hand: " . $cardName);
     }
     $phase = $this->huntCards[$cardName]['phase'];
     $notificationData = array('playerId' => $playerId, 'player_name' => self::getCurrentPlayerName());
     if ($cardName == 'flashback') {
       $lastDiscardedCard = $this->huntDeck->getCardOnTop('discard');
       if ($lastDiscardedCard == null) {
-        throw new BgaUserException(self::_("You did not discard any Hunt card yet."));
+        throw new UserException(clienttranslate("You did not discard any Hunt card yet."));
       }
       $cardName = $lastDiscardedCard['type'];
       $phase = $this->huntCards[$cardName]['phase'];
@@ -1349,33 +1351,33 @@ class NotAlone extends Bga\GameFramework\Table
     $notificationData['ongoingEffect'] = $this->huntCards[$cardName]['ongoingEffect'];
     $state = $this->gamestate->getCurrentMainState();
     if ($phase != $state['phase']) {
-      throw new BgaUserException(sprintf(self::_("This card cannot be played during phase %s"), $state['phase']));
+      throw new UserException(new NotificationMessage(clienttranslate('This card cannot be played during phase ${phase}'), ['phase' => $state['phase']]));
     }
     // Cards preconditions
     switch ($cardName) {
     case 'force-field':
     case 'forbidden-zone':
       if (!in_array($cardName, array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'anticipation':
     case 'cataclysm':
     case 'detour':
       if (!in_array("changeActivePlayer", array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'ascendancy':
       if (!in_array("changeActivePlayer", array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       if (empty(self::getObjectListFromDB("SELECT hunted_player_id FROM hunted_place_card WHERE location = 'HAND' GROUP BY hunted_player_id HAVING count(*) > 2", true))) {
-        throw new BgaUserException(self::_("No hunted has more than 2 place cards in hand."));
+        throw new UserException(clienttranslate("No hunted has more than 2 place cards in hand."));
       }
     case 'phobia':
       if (!in_array("changeActivePlayer", array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     }
@@ -1506,108 +1508,108 @@ class NotAlone extends Bga\GameFramework\Table
   function actPlaySurvivalCard(string $cardName)
   {
     if (self::getGameStateValue('despair') == 1) {
-      throw new BgaUserException(self::_('No Survival cards can be played this turn because the Creature played "Despair".'));
+      throw new UserException(clienttranslate('No Survival cards can be played this turn because the Creature played "Despair".'));
     }
     $playerId = self::getCurrentPlayerId();
     if ($this->cardLeftThisTurnFor($playerId) == 0) {
-      throw new BgaUserException(self::_('You may only play one Survival card per turn.'));
+      throw new UserException(clienttranslate('You may only play one Survival card per turn.'));
     }
     $cards = $this->survivalDeck->getCardsOfType($cardName);
     if (empty($cards)) {
-      throw new BgaVisibleSystemException("Unexpected survival card: " . $cardName);
+      throw new VisibleSystemException("Unexpected survival card: " . $cardName);
     }
     $card = array_pop($cards);
     if ($card['location'] != 'hand' && $card['card_location_arg'] != $playerId) {
-      throw new BgaVisibleSystemException("This card is not in your hand: " . $cardName);
+      throw new VisibleSystemException("This card is not in your hand: " . $cardName);
     }
     $state = $this->gamestate->getCurrentMainState();
     if ($this->survivalCards[$cardName]['phase'] != $state['phase']) {
-      throw new BgaUserException(sprintf(self::_("This card cannot be played during phase %s"), $state['phase']));
+      throw new UserException(new NotificationMessage(clienttranslate('This card cannot be played during phase ${phase}'), ['phase' => $state['phase']]));
     }
     // Cards preconditions
     switch ($cardName) {
     case 'adrenaline':
       if (self::getUniqueValueFromDB("SELECT will_counters FROM player WHERE player_id = $playerId") == 3) {
-        throw new BgaUserException(self::_("You already have your 3 Will counters."));
+        throw new UserException(clienttranslate("You already have your 3 Will counters."));
       }
       break;
     case 'ingenuity':
       if (self::getGameStateValue('marker_counter') == 1) {
-        throw new BgaUserException(self::_("The marker counter is already on The Beach."));
+        throw new UserException(clienttranslate("The marker counter is already on The Beach."));
       }
       break;
     case 'sacrifice':
       if ($this->cardLeftThisTurnFor(self::getGameStateValue('creature_player')) == 0) {
-        throw new BgaUserException(self::_("The Creature already played a Hunt card."));
+        throw new UserException(clienttranslate("The Creature already played a Hunt card."));
       }
       if (!in_array($cardName, array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'sixth-sense':
       $discardSize = self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'DISCARD'");
       if ($discardSize == 0) {
-        throw new BgaUserException(self::_("Your discard is empty."));
+        throw new UserException(clienttranslate("Your discard is empty."));
       } else if ($discardSize > 2 && !in_array($cardName, array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'vortex':
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'DISCARD'") == 0) {
-        throw new BgaUserException(self::_("Your discard is empty."));
+        throw new UserException(clienttranslate("Your discard is empty."));
       }
       if (!in_array($cardName, array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'detector':
       if ($state->name == 'artemiaTokenEffects') {
-        throw new BgaUserException(self::_("This card must be played before the Artemia token effects resolution."));
+        throw new UserException(clienttranslate("This card must be played before the Artemia token effects resolution."));
       }
       if (self::getGameStateValue('artemia_token') <= 0) {
-        throw new BgaUserException(self::_("The Artemia token is not on a place card."));
+        throw new UserException(clienttranslate("The Artemia token is not on a place card."));
       }
       $huntedLocations = $this->getLocations($playerId);
       if (empty(array_intersect($this->getArtemiaPlaces(), $huntedLocations))) {
-        throw new BgaUserException(self::_("You are not in the same place as the Artemia token."));
+        throw new UserException(clienttranslate("You are not in the same place as the Artemia token."));
       }
       break;
     case 'dodge':
       if ($state->name == 'artemiaTokenEffects') {
-        throw new BgaUserException(self::_("This card must be played before the Artemia token effects resolution."));
+        throw new UserException(clienttranslate("This card must be played before the Artemia token effects resolution."));
       }
       $huntedLocations = $this->getLocations($playerId);
       if (empty(array_intersect($this->getCreaturePlaces(), $huntedLocations))) {
-        throw new BgaUserException(self::_("You are not in the same place as the Creature token."));
+        throw new UserException(clienttranslate("You are not in the same place as the Creature token."));
       }
       break;
     case 'drone':
     case 'gate':
       if (!array_key_exists('place', $state->toArray()) || !in_array($playerId, $this->gamestate->getActivePlayerList())) {
-        self::notifyPlayer($playerId, "information", self::_("This card can only be played instead of using the power of your place card. Please use it when it is your turn to use your place’s power."), array());
+        self::notifyPlayer($playerId, "information", clienttranslate("This card can only be played instead of using the power of your place card. Please use it when it is your turn to use your place’s power."), array());
         return;
       }
       break;
     case 'hologram':
     case 'wrong-track':
       if ($cardName == 'hologram' && self::getGameStateValue('artemia_token') <= 0) {
-        throw new BgaUserException(self::_("The Artemia token is not on a place card."));
+        throw new UserException(clienttranslate("The Artemia token is not on a place card."));
       }
       if ($state['name'] == 'artemiaTokenEffects') {
-        throw new BgaUserException(self::_("This card must be played before the Artemia token effects resolution."));
+        throw new UserException(clienttranslate("This card must be played before the Artemia token effects resolution."));
       }
       if (!in_array("changeActivePlayer", array_keys($state['transitions']))) {
-        throw new BgaUserException(self::_("Please wait for ongoing card action to be resolved."));
+        throw new UserException(clienttranslate("Please wait for ongoing card action to be resolved."));
       }
       break;
     case 'amplifier':
       if (self::getGameStateValue('marker_counter') == 0) {
-        throw new BgaUserException(self::_("The marker counter is not on The Beach."));
+        throw new UserException(clienttranslate("The marker counter is not on The Beach."));
       }
       break;
     case 'double-back':
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location IN ('REVEALED', 'RESOLVED')") == 0) {
-        throw new BgaUserException(self::_("You already took back the Place card you just played."));
+        throw new UserException(clienttranslate("You already took back the Place card you just played."));
       }
       break;
     }
@@ -1735,10 +1737,10 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $playerId = self::getCurrentPlayerId();
     if (self::getUniqueValueFromDB("SELECT location FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place") != 'HAND') {
-      throw new BgaVisibleSystemException("This card is not in your hand");
+      throw new VisibleSystemException("This card is not in your hand");
     }
     if ($this->gamestate->getCurrentMainState()->name == 'artemiaTokenEffects' && $this->numberOfPlacesToDiscardBecauseOfArtemiaToken($playerId) > 1) {
-      throw new BgaVisibleSystemException("You where caught on 2 places by the Artemia token, you must discard 2 place cards.");
+      throw new VisibleSystemException("You where caught on 2 places by the Artemia token, you must discard 2 place cards.");
     }
     $this->addToDiscard($playerId, $place);
     self::notifyAllPlayers("placeDiscarded", clienttranslate('${player_name} discards ${place_icon} ${place_name}.'),
@@ -1754,7 +1756,7 @@ class NotAlone extends Bga\GameFramework\Table
   function actTakeBack2PlaceCards(#[IntArrayParam()] array $places)
   {
     if (sizeof($places) != 2) {
-      throw new BgaVisibleSystemException("You must take back exactly 2 places cards.");
+      throw new VisibleSystemException("You must take back exactly 2 places cards.");
     }
     $playerId = self::getCurrentPlayerId();
     $this->takeBackFromDiscard($playerId, $places[0]);
@@ -1774,7 +1776,7 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $playersInfos = self::loadPlayersBasicInfos();
     if (!array_key_exists($huntedPlayerId, $playersInfos) || $huntedPlayerId == self::getGameStateValue('creature_player')) {
-      throw new BgaVisibleSystemException("You must choose a Hunted player.");
+      throw new VisibleSystemException("You must choose a Hunted player.");
     }
     switch ($this->gamestate->getCurrentMainState()->name) {
     case 'anticipation':
@@ -1787,7 +1789,7 @@ class NotAlone extends Bga\GameFramework\Table
       break;
     case 'ascendancyChooseHunted':
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $huntedPlayerId AND location = 'HAND'") <= 2) {
-        throw new BgaVisibleSystemException("You must choose a Hunted player with at least 3 Place cards in hand.");
+        throw new VisibleSystemException("You must choose a Hunted player with at least 3 Place cards in hand.");
       }
       $this->gamestate->nextState("changeActivePlayer");
       $this->gamestate->changeActivePlayer($huntedPlayerId);
@@ -1796,7 +1798,7 @@ class NotAlone extends Bga\GameFramework\Table
       break;
     case 'phobiaChooseHunted':
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $huntedPlayerId AND location = 'HAND'") <= 2) {
-        throw new BgaVisibleSystemException("You must choose a Hunted player with at least 3 Place cards in hand.");
+        throw new VisibleSystemException("You must choose a Hunted player with at least 3 Place cards in hand.");
       }
       $this->gamestate->nextState("changeActivePlayer");
       $this->gamestate->changeActivePlayer($huntedPlayerId);
@@ -1814,25 +1816,25 @@ class NotAlone extends Bga\GameFramework\Table
     case 'ascendancyDiscard':
       $cardsInHand = self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'HAND'");
       if ($cardsInHand - 2 != count($places)) {
-        throw new BgaUserException(self::_("You must discard all but 2 Place cards."));
+        throw new UserException(clienttranslate("You must discard all but 2 Place cards."));
       }
       break;
     case 'scream':
       if (count($places) != 2) {
-        throw new BgaUserException(self::_("You must discard 2 Place cards."));
+        throw new UserException(clienttranslate("You must discard 2 Place cards."));
       }
       break;
     case 'artemiaTokenEffects':
       if ($this->numberOfPlacesToDiscardBecauseOfArtemiaToken($playerId) != 2) {
-        throw new BgaVisibleSystemException("You should only discard one place card.");
+        throw new VisibleSystemException("You should only discard one place card.");
       } else if (count($places) != 2) {
-        throw new BgaUserException(self::_("You must discard 2 Place cards."));
+        throw new UserException(clienttranslate("You must discard 2 Place cards."));
       }
       break;
     }
     $joinedPlaces = join(',', $places);
     if (sizeof($places) != self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number IN ($joinedPlaces) AND location IN ('HAND', 'PLAYED')")) {
-      throw new BgaVisibleSystemException("You can only discard cards from your hand.");
+      throw new VisibleSystemException("You can only discard cards from your hand.");
     }
     foreach ($places as $place) {
       $this->addToDiscard($playerId, $place);
@@ -1872,11 +1874,11 @@ class NotAlone extends Bga\GameFramework\Table
     $playerId = self::getActivePlayerId();
     $cardsInHand = self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'HAND'");
     if ($cardsInHand - 2 != count($places)) {
-      throw new BgaUserException(self::_("You must show all but 2 Place cards."));
+      throw new UserException(clienttranslate("You must show all but 2 Place cards."));
     }
     $joinedPlaces = join(',', $places);
     if (sizeof($places) != self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number IN ($joinedPlaces) AND location IN ('HAND', 'PLAYED')")) {
-      throw new BgaVisibleSystemException("You can only show cards from your hand.");
+      throw new VisibleSystemException("You can only show cards from your hand.");
     }
     $creature = self::getGameStateValue('creature_player');
     foreach ($places as $place) {
@@ -1895,12 +1897,12 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $cards = $this->survivalDeck->getCardsOfType($cardName);
     if (empty($cards)) {
-      throw new BgaVisibleSystemException("Unexpected survival card: " . $cardName);
+      throw new VisibleSystemException("Unexpected survival card: " . $cardName);
     }
     $card = array_pop($cards);
     $playerId = self::getCurrentPlayerId();
     if ($card['location'] != 'hand' && $card['card_location_arg'] != $playerId) {
-      throw new BgaVisibleSystemException("This card is not in your hand: " . $cardName);
+      throw new VisibleSystemException("This card is not in your hand: " . $cardName);
     }
     $this->survivalDeck->insertCardOnExtremePosition($card['id'], 'discard', true);
     $notificationData = $this->prepareNotificationDataWithCard('survival', $cardName);
@@ -1915,10 +1917,10 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $resolvingPlace = self::getUniqueValueFromDB("SELECT place_number FROM hunted_place_card WHERE location = 'RESOLVING'");
     if (!$this->isAdjacentPlaces($resolvingPlace, $place)) {
-      throw new BgaUserException(sprintf(self::_("This place is not adjacent to %s."), self::_($this->placeCards[$place]['name'])));
+      throw new UserException(new NotificationMessage(clienttranslate('This place is not adjacent to ${placeName}'), ['placeName' => clienttranslate($this->placeCards[$place]['name'])]));
     }
     if ($place == 10) {
-      throw new BgaUserException(self::_("You may not copy the Artefact."));
+      throw new UserException(clienttranslate("You may not copy the Artefact."));
     }
     $this->gamestate->nextState($place);
     $notificationData = $this->prepareNotificationDataWithCard('survival', 'gate');
@@ -1933,31 +1935,31 @@ class NotAlone extends Bga\GameFramework\Table
   {
     $tokenLocation = self::getGameStateValue($tokenType . '_token');
     if (!in_array($place, $this->getPlacesAdjacentToToken($tokenLocation))) {
-      throw new BgaUserException(self::_("This Place is not adjacent to the Hunt token."));
+      throw new UserException(clienttranslate("This Place is not adjacent to the Hunt token."));
     }
     self::setGameStateValue($tokenType . '_token', $place);
     $state = $this->gamestate->getCurrentMainState();
     switch ($tokenType) {
     case 'creature':
       if ($state->name == 'hologram') {
-        throw new BgaVisibleSystemException("You are not allowed to move this token.");
+        throw new VisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Creature token to ${place_icon} ${place_name}.');
       break;
     case 'artemia':
       if ($state->name != 'hologram') {
-        throw new BgaVisibleSystemException("You are not allowed to move this token.");
+        throw new VisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Artemia token to ${place_icon} ${place_name}.');
       break;
     case 'target':
       if ($state->name != 'wrongTrackClone') {
-        throw new BgaVisibleSystemException("You are not allowed to move this token.");
+        throw new VisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Target token to ${place_icon} ${place_name}.');
       break;
     default:
-      throw new BgaVisibleSystemException("Unexpected token: " . $tokenType);
+      throw new VisibleSystemException("Unexpected token: " . $tokenType);
     }
     self::notifyAllPlayers("huntTokenMoved", $text,
     array('i18n' => array('place_name'), 'player_name' => self::getActivePlayerName(), 'token' => $tokenType . '_token',
@@ -1984,9 +1986,9 @@ class NotAlone extends Bga\GameFramework\Table
   function actMoveHunted(int $huntedId, int $origin, int $destination)
   {
     if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $huntedId AND place_number = $origin AND location IN ('REVEALED', 'RESOLVED')") != 1) {
-      throw new BgaVisibleSystemException("This player did not reveal this place card.");
+      throw new VisibleSystemException("This player did not reveal this place card.");
     } else if (!$this->isAdjacentPlaces($origin, $destination)) {
-      throw new BgaVisibleSystemException("The destination is not adjacent.");
+      throw new VisibleSystemException("The destination is not adjacent.");
     }
     self::setGameStateValue('detour_target_hunted', $huntedId);
     self::setGameStateValue('detour_origin', $origin);
@@ -2012,7 +2014,7 @@ class NotAlone extends Bga\GameFramework\Table
     switch ($state['phase']) {
     case 1:
       if ($playerId != self::getGameStateValue('creature_player')) {
-        throw new BgaVisibleSystemException("You must play a Place card during exploration phase.");
+        throw new VisibleSystemException("You must play a Place card during exploration phase.");
       }
       $this->setPlayerNonActiveDuringExploration($playerId);
       return;
@@ -2021,9 +2023,9 @@ class NotAlone extends Bga\GameFramework\Table
         $this->gamestate->nextState('clone');
         return;
       } else if ($state->name == 'theBeach' && self::getGameStateValue('beach_used') == 0) {
-        throw new BgaVisibleSystemException("You can use the Beach");
+        throw new VisibleSystemException("You can use the Beach");
       } else if ($state->name == 'theWreck' && self::getGameStateValue('wreck_used') == 0) {
-        throw new BgaVisibleSystemException("You can use the Wreck");
+        throw new VisibleSystemException("You can use the Wreck");
       }
       break;
     }
@@ -2120,13 +2122,13 @@ class NotAlone extends Bga\GameFramework\Table
   function argsPreviousSurvivalCardPlayed()
   {
     $card = $this->survivalDeck->getCardOnTop('discard');
-    return array('card_name' => self::_($this->survivalCards[$card['type']]['name']));
+    return array('card_name' => clienttranslate($this->survivalCards[$card['type']]['name']));
   }
 
   function argsPreviousHuntCardPlayed()
   {
     $card = $this->huntDeck->getCardOnTop('played');
-    return array('card_name' => self::_($this->huntCards[$card['type']]['name']));
+    return array('card_name' => clienttranslate($this->huntCards[$card['type']]['name']));
   }
 
   //////////////////////////////////////////////////////////////////////////////
