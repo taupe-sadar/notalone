@@ -296,10 +296,11 @@ class NotAlone extends Table
 
     $potentialOngoingEffects = ['tracking', 'despair', 'force-field', 'sacrifice', 'smokescreen', 'anticipation', 'fierceness', 'interference', 'persecution', 'mutation', 'clone', 'mirage', 'scream', 'toxin', 'cataclysm', 'detour', 'detector', 'dodge'];
     $result['ongoingEffects'] = [];
+    $state = $this->gamestate->getCurrentMainState();
     foreach ($potentialOngoingEffects as $effect) {
       switch ($effect) {
       case 'force-field':
-        if ($this->gamestate->state()['phase'] == 1 && self::getGameStateValue('target_token') != 0) {
+        if ($state['phase'] == 1 && self::getGameStateValue('target_token') != 0) {
           array_push($result['ongoingEffects'], $effect);
         }
         break;
@@ -309,7 +310,7 @@ class NotAlone extends Table
         }
         break;
       case 'detour':
-        if ($this->gamestate->state()['name'] == 'detour' || self::getGameStateValue('detour_target_hunted') != 0) {
+        if ($state->name == 'detour' || self::getGameStateValue('detour_target_hunted') != 0) {
           array_push($result['ongoingEffects'], $effect);
         }
         break;
@@ -610,7 +611,7 @@ class NotAlone extends Table
   {
     $playerId = self::getActivePlayerId();
     $playedPlace = self::getUniqueValueFromDB("SELECT place_number FROM hunted_place_card WHERE location = 'RESOLVING'");
-    $powerUsed = $this->gamestate->state()['place'];
+    $powerUsed = $this->gamestate->getCurrentMainState()['place'];
     self::DbQuery("UPDATE hunted_place_card SET location = 'HAND' WHERE location = 'RESOLVING'");
     if ($playedPlace == $powerUsed) {
       self::notifyAllPlayers("playedPlaceTakenBack", clienttranslate('${player_name} takes back ${place_icon} ${place_name} using its power.'),
@@ -954,7 +955,7 @@ class NotAlone extends Table
 
   function actPlaceToken(string $tokenType, int $position)
   {
-    if ($this->gamestate->state()['name'] == 'forceField' && $tokenType != 'target') {
+    if ($this->gamestate->getCurrentMainState()->name == 'forceField' && $tokenType != 'target') {
       throw new BgaVisibleSystemException("You can only place the target token with Force Field.");
     }
     $tokenState = self::getGameStateValue($tokenType . '_token');
@@ -1002,7 +1003,7 @@ class NotAlone extends Table
       $notificationData['place_icon_2'] = $this->getPlaceIcon($places[1]);
     }
     self::notifyAllPlayers("tokenPlaced", $notificationText, $notificationData);
-    if ($this->gamestate->state()['name'] == 'forceField') {
+    if ($this->gamestate->getCurrentMainState()->name == 'forceField') {
       $this->gamestate->nextState("exploration");
     } else {
       $this->stHunting();
@@ -1285,7 +1286,7 @@ class NotAlone extends Table
 
   function actTakeBackPlayedCard(int $place)
   {
-    if ($this->gamestate->state()['name'] == 'doubleBack') {
+    if ($this->gamestate->getCurrentMainState()->name == 'doubleBack') {
       $playerId = self::getActivePlayerId();
       if (self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place AND location IN ('REVEALED', 'RESOLVED')") != 1) {
         throw new BgaVisibleSystemException("You cannot take back this card");
@@ -1338,7 +1339,7 @@ class NotAlone extends Table
     $notificationData['card'] = $cardName;
     $this->prepareNotificationDataWithCard('hunt', $cardName, $notificationData);
     $notificationData['ongoingEffect'] = $this->huntCards[$cardName]['ongoingEffect'];
-    $state = $this->gamestate->state();
+    $state = $this->gamestate->getCurrentMainState();
     if ($phase != $state['phase']) {
       throw new BgaUserException(sprintf(self::_("This card cannot be played during phase %s"), $state['phase']));
     }
@@ -1377,7 +1378,7 @@ class NotAlone extends Table
     switch ($cardName) {
     case 'despair':
       $this->cancelExploration();
-      if ($this->gamestate->state()['name'] == 'exploration') {
+      if ($state->name == 'exploration') {
         $this->activateHuntedPlayers();
       }
       self::setGameStateValue($cardName, 1);
@@ -1457,6 +1458,7 @@ class NotAlone extends Table
       $this->gamestate->nextState($cardName);
       break;
     }
+    $state = $this->gamestate->getCurrentMainState();
     if ($this->huntCards[$cardName]['symbol'] != null) {
       switch ($this->huntCards[$cardName]['symbol']) {
       case 'Artemia':
@@ -1470,7 +1472,7 @@ class NotAlone extends Table
         }
         break;
       }
-      switch ($this->gamestate->state()['name']) {
+      switch ($state->name) {
       case 'hunting':
         // Loop on state to force refresh
         $this->gamestate->nextState('refreshState');
@@ -1483,8 +1485,8 @@ class NotAlone extends Table
         break;
       }
     }
-    $state = $this->gamestate->state();
-    if ($state['type'] == 'multipleactiveplayer'
+    $state = $this->gamestate->getCurrentMainState();
+    if ($this->gamestate->isMultiactiveState()
         && in_array('actPass', $state['possibleactions'])
         && in_array($playerId, $this->gamestate->getActivePlayerList())
         && !$this->mightPlayACard($playerId)) {
@@ -1510,7 +1512,7 @@ class NotAlone extends Table
     if ($card['location'] != 'hand' && $card['card_location_arg'] != $playerId) {
       throw new BgaVisibleSystemException("This card is not in your hand: " . $cardName);
     }
-    $state = $this->gamestate->state();
+    $state = $this->gamestate->getCurrentMainState();
     if ($this->survivalCards[$cardName]['phase'] != $state['phase']) {
       throw new BgaUserException(sprintf(self::_("This card cannot be played during phase %s"), $state['phase']));
     }
@@ -1551,7 +1553,7 @@ class NotAlone extends Table
       }
       break;
     case 'detector':
-      if ($state['name'] == 'artemiaTokenEffects') {
+      if ($state->name == 'artemiaTokenEffects') {
         throw new BgaUserException(self::_("This card must be played before the Artemia token effects resolution."));
       }
       if (self::getGameStateValue('artemia_token') <= 0) {
@@ -1563,7 +1565,7 @@ class NotAlone extends Table
       }
       break;
     case 'dodge':
-      if ($state['name'] == 'artemiaTokenEffects') {
+      if ($state->name == 'artemiaTokenEffects') {
         throw new BgaUserException(self::_("This card must be played before the Artemia token effects resolution."));
       }
       $huntedLocations = $this->getLocations($playerId);
@@ -1573,7 +1575,7 @@ class NotAlone extends Table
       break;
     case 'drone':
     case 'gate':
-      if (!array_key_exists('place', $state) || !in_array($playerId, $this->gamestate->getActivePlayerList())) {
+      if (!array_key_exists('place', $state->toArray()) || !in_array($playerId, $this->gamestate->getActivePlayerList())) {
         self::notifyPlayer($playerId, "information", self::_("This card can only be played instead of using the power of your place card. Please use it when it is your turn to use your place’s power."), array());
         return;
       }
@@ -1712,9 +1714,9 @@ class NotAlone extends Table
       }
       break;
     }
-    $state = $this->gamestate->state();
-    if ($state['type'] == 'multipleactiveplayer'
-        && $state['name'] != "exploration"
+    $state = $this->gamestate->getCurrentMainState();
+    if ($this->gamestate->isMultiactiveState()
+        && $state->name != "exploration"
         && in_array('actPass', $state['possibleactions'])
         && in_array($playerId, $this->gamestate->getActivePlayerList())) {
       $this->actPass();
@@ -1727,14 +1729,14 @@ class NotAlone extends Table
     if (self::getUniqueValueFromDB("SELECT location FROM hunted_place_card WHERE hunted_player_id = $playerId AND place_number = $place") != 'HAND') {
       throw new BgaVisibleSystemException("This card is not in your hand");
     }
-    if ($this->gamestate->state()['name'] == 'artemiaTokenEffects' && $this->numberOfPlacesToDiscardBecauseOfArtemiaToken($playerId) > 1) {
+    if ($this->gamestate->getCurrentMainState()->name == 'artemiaTokenEffects' && $this->numberOfPlacesToDiscardBecauseOfArtemiaToken($playerId) > 1) {
       throw new BgaVisibleSystemException("You where caught on 2 places by the Artemia token, you must discard 2 place cards.");
     }
     $this->addToDiscard($playerId, $place);
     self::notifyAllPlayers("placeDiscarded", clienttranslate('${player_name} discards ${place_icon} ${place_name}.'),
     array('i18n' => array('place_name'), 'playerId' => $playerId, 'player_name' => self::getCurrentPlayerName(), 'place' => $place,
     'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
-    if ($this->gamestate->state()['type'] == 'multipleactiveplayer') {
+    if ($this->gamestate->isMultiactiveState()) {
       $this->gamestate->setPlayerNonMultiactive($playerId, "");
     } else {
       $this->gamestate->nextState("");
@@ -1766,7 +1768,7 @@ class NotAlone extends Table
     if (!array_key_exists($huntedPlayerId, $playersInfos) || $huntedPlayerId == self::getGameStateValue('creature_player')) {
       throw new BgaVisibleSystemException("You must choose a Hunted player.");
     }
-    switch ($this->gamestate->state()['name']) {
+    switch ($this->gamestate->getCurrentMainState()->name) {
     case 'anticipation':
       self::setGameStateValue('anticipation', $huntedPlayerId);
       $notificationData = $this->prepareNotificationDataWithCard('hunt', 'anticipation');
@@ -1799,7 +1801,7 @@ class NotAlone extends Table
   function actDiscardPlaceCards(#[IntArrayParam()] array $places)
   {
     $playerId = self::getCurrentPlayerId();
-    $state = $this->gamestate->state();
+    $state = $this->gamestate->getCurrentMainState();
     switch ($state['name']) {
     case 'ascendancyDiscard':
       $cardsInHand = self::getUniqueValueFromDB("SELECT count(*) FROM hunted_place_card WHERE hunted_player_id = $playerId AND location = 'HAND'");
@@ -1926,21 +1928,22 @@ class NotAlone extends Table
       throw new BgaUserException(self::_("This Place is not adjacent to the Hunt token."));
     }
     self::setGameStateValue($tokenType . '_token', $place);
+    $state = $this->gamestate->getCurrentMainState();
     switch ($tokenType) {
     case 'creature':
-      if ($this->gamestate->state()['name'] == 'hologram') {
+      if ($state->name == 'hologram') {
         throw new BgaVisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Creature token to ${place_icon} ${place_name}.');
       break;
     case 'artemia':
-      if ($this->gamestate->state()['name'] != 'hologram') {
+      if ($state->name != 'hologram') {
         throw new BgaVisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Artemia token to ${place_icon} ${place_name}.');
       break;
     case 'target':
-      if ($this->gamestate->state()['name'] != 'wrongTrackClone') {
+      if ($state->name != 'wrongTrackClone') {
         throw new BgaVisibleSystemException("You are not allowed to move this token.");
       }
       $text = clienttranslate('${player_name} moves the Target token to ${place_icon} ${place_name}.');
@@ -1951,7 +1954,7 @@ class NotAlone extends Table
     self::notifyAllPlayers("huntTokenMoved", $text,
     array('i18n' => array('place_name'), 'player_name' => self::getActivePlayerName(), 'token' => $tokenType . '_token',
     'place' => $place, 'place_name' => $this->placeCards[$place]['name'], 'place_icon' => $this->getPlaceIcon($place)));
-    if ($this->gamestate->state()['name'] == 'wrongTrack' && self::getGameStateValue('clone') == 1) {
+    if ($state->name == 'wrongTrack' && self::getGameStateValue('clone') == 1) {
       $this->gamestate->nextState("clone");
     } else {
       $this->gamestate->nextState("continue");
@@ -1997,7 +2000,8 @@ class NotAlone extends Table
   function actPass()
   {
     $playerId = self::getCurrentPlayerId();
-    switch ($this->gamestate->state()['phase']) {
+    $state = $this->gamestate->getCurrentMainState();
+    switch ($state['phase']) {
     case 1:
       if ($playerId != self::getGameStateValue('creature_player')) {
         throw new BgaVisibleSystemException("You must play a Place card during exploration phase.");
@@ -2005,17 +2009,17 @@ class NotAlone extends Table
       $this->setPlayerNonActiveDuringExploration($playerId);
       return;
     case 3:
-      if ($this->gamestate->state()['name'] == 'wrongTrack' && self::getGameStateValue('clone') == 1) {
+      if ($state->name == 'wrongTrack' && self::getGameStateValue('clone') == 1) {
         $this->gamestate->nextState('clone');
         return;
-      } else if ($this->gamestate->state()['name'] == 'theBeach' && self::getGameStateValue('beach_used') == 0) {
+      } else if ($state->name == 'theBeach' && self::getGameStateValue('beach_used') == 0) {
         throw new BgaVisibleSystemException("You can use the Beach");
-      } else if ($this->gamestate->state()['name'] == 'theWreck' && self::getGameStateValue('wreck_used') == 0) {
+      } else if ($state->name == 'theWreck' && self::getGameStateValue('wreck_used') == 0) {
         throw new BgaVisibleSystemException("You can use the Wreck");
       }
       break;
     }
-    if ($this->gamestate->state()['type'] == 'multipleactiveplayer') {
+    if ($this->gamestate->isMultiactiveState()) {
       $this->gamestate->setPlayerNonMultiactive($playerId, 'continue');
     } else {
       $this->gamestate->nextState('continue');
@@ -2079,7 +2083,7 @@ class NotAlone extends Table
 
   function argsHuntTokenAdjacentPlaces()
   {
-    return $this->getPlacesAdjacentToToken(self::getGameStateValue($this->gamestate->state()['token'] . '_token'));
+    return $this->getPlacesAdjacentToToken(self::getGameStateValue($this->gamestate->getCurrentMainState()['token'] . '_token'));
   }
 
   function argsWrongTrackClone()
@@ -2219,14 +2223,15 @@ class NotAlone extends Table
 
   function stPlaceReckoning()
   {
+    $state = $this->gamestate->getCurrentMainState();
     $huntedResolvingLocation = $this->getHuntedResolvingLocation(self::getActivePlayerId());
-    $isCopyingCurrentPlacePower = $huntedResolvingLocation != $this->gamestate->state()['place'];
+    $isCopyingCurrentPlacePower = $huntedResolvingLocation != $state['place'];
     if (!$isCopyingCurrentPlacePower && $this->isPlacePowerIneffective($huntedResolvingLocation)) {
       self::notifyAllPlayers("ineffectivePlace", clienttranslate('${player_name} cannot use ${place_icon} ${place_name} because it is ineffective.'),
       array('i18n' => array('place_name'), 'player_name' => self::getActivePlayerName(),
       'place_name' => $this->placeCards[$huntedResolvingLocation]['name'], 'place_icon' => $this->getPlaceIcon($huntedResolvingLocation)));
       $this->gamestate->nextState("continue");
-    } else if (array_key_exists('persecution', $this->gamestate->state()['transitions']) && self::getGameStateValue('persecution') == 1) {
+    } else if (array_key_exists('persecution', $state['transitions']) && self::getGameStateValue('persecution') == 1) {
       $this->gamestate->nextState("persecution");
     }
   }
