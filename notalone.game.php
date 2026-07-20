@@ -17,12 +17,11 @@
 */
 
 
-require_once(APP_GAMEMODULE_PATH . 'module/table/table.game.php');
 use \Bga\GameFramework\Actions\Types\IntArrayParam;
 use \Bga\GameFramework\Actions\CheckAction;
 
 
-class NotAlone extends Table
+class NotAlone extends Bga\GameFramework\Table
 {
   public $placeCards;
   public $huntCards;
