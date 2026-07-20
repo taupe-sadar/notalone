@@ -157,8 +157,14 @@ class NotAlone extends Bga\GameFramework\Table
 
     $this->gamestate->changeActivePlayer($creaturePlayerId);
     self::setGameStateInitialValue("creature_player", $creaturePlayerId);
-    self::DbQuery("UPDATE player SET player_score = -$rescueCounter WHERE player_id <> $creaturePlayerId");
-    self::DbQuery("UPDATE player SET player_score = -$assimilationCounter WHERE player_id = $creaturePlayerId");
+    foreach ($players as $playerId => $player) {
+      if ($playerId == $creaturePlayerId) {
+        $this->playerScore->set($playerId, -$assimilationCounter);
+      }
+      else {
+        $this->playerScore->set($playerId, -$rescueCounter);
+      }
+    }
 
 
     // Form the reserve with the Place cards numbered 6 to 10.
@@ -543,7 +549,11 @@ class NotAlone extends Bga\GameFramework\Table
     $notificationData['end_rescue'] = '</span>';
     self::notifyAllPlayers("rescueCounterMoved", $notificationText, $notificationData);
     $creaturePlayerId = self::getGameStateValue('creature_player');
-    self::DbQuery("UPDATE player SET player_score = player_score + 1 WHERE player_id <> $creaturePlayerId");
+    foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
+      if ($playerId != $creaturePlayerId) {
+        $this->playerScore->inc($playerId, 1);
+      }
+    }
     if ($rescueCounter == 0) {
       self::notifyAllPlayers("rescueArrived", clienttranslate("A rescue mission arrives to extract the survivors from this hostile planet. Hunted players win!"), []);
       $this->gamestate->nextState("endOfGame");
@@ -558,8 +568,7 @@ class NotAlone extends Bga\GameFramework\Table
     $notificationData['begin_assimilation'] = '<span class="assimilationCounterName">';
     $notificationData['end_assimilation'] = '</span>';
     self::notifyAllPlayers("assimilationCounterMoved", $notificationText, $notificationData);
-    $creaturePlayerId = self::getGameStateValue('creature_player');
-    self::DbQuery("UPDATE player SET player_score = player_score + 1 WHERE player_id = $creaturePlayerId");
+    $this->playerScore->inc(self::getGameStateValue('creature_player'), 1);
     if ($assimilationCounter == 0) {
       self::notifyAllPlayers("huntedAssimilated", clienttranslate('With their will sapped, all of the Hunted have been assimilated. They are now part of the planet.'), []);
       $this->gamestate->nextState("endOfGame");
@@ -2392,7 +2401,7 @@ class NotAlone extends Bga\GameFramework\Table
     }
     $willLessHunted = self::getObjectListFromDB("SELECT player_id FROM player WHERE will_counters = 0", true);
     if (!empty($willLessHunted)) {
-      $willCountersTakenBack = $this->gamestate->table_globals[100] == 1 ? 2 : 3;
+      $willCountersTakenBack = $this->tableOptions->get(100) == 1 ? 2 : 3;
       self::DbQuery("UPDATE player SET will_counters = $willCountersTakenBack WHERE will_counters = 0");
       foreach ($willLessHunted as $playerId) {
         self::DbQuery("UPDATE hunted_place_card SET location = 'HAND', discard_order = null WHERE hunted_player_id = $playerId");
