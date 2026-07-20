@@ -477,26 +477,6 @@ define([
           this.player.placePendingEffect = null;
         }
         break;
-      case 'anticipation':
-      case 'detour':
-        if (this.isCurrentPlayerActive()) {
-          for (var huntedPlayerId in this.gamedatas.players) {
-            if (this.gamedatas.players.hasOwnProperty(huntedPlayerId) && huntedPlayerId !== this.gamedatas.creaturePlayer) {
-              this.makeHuntedSelectable(huntedPlayerId);
-            }
-          }
-        }
-        break;
-      case 'ascendancyChooseHunted':
-      case 'phobiaChooseHunted':
-        if (this.isCurrentPlayerActive()) {
-          for (var huntedId in this.gamedatas.players) {
-            if (this.gamedatas.players.hasOwnProperty(huntedId) && huntedId !== this.gamedatas.creaturePlayer && this.gamedatas.players[huntedId].placeCardsSize > 2) {
-              this.makeHuntedSelectable(huntedId);
-            }
-          }
-        }
-        break;
       case 'ascendancyDiscard':
       case 'phobiaSelectPlacesToShow':
       case 'scream':
@@ -525,15 +505,6 @@ define([
         if (this.isCurrentPlayerActive()) {
           this.player.discard.setSelectionMode(2);
           this.player.discard.unselectAll();
-        }
-        break;
-      case 'theSource':
-        if (this.isCurrentPlayerActive()) {
-          for (var id in this.willCounters) {
-            if (this.willCounters.hasOwnProperty(id) && this.willCounters[id].count() < 3) {
-              this.makeHuntedSelectable(id);
-            }
-          }
         }
         break;
       case 'chooseSurvivalCard':
@@ -680,14 +651,6 @@ define([
           dojo.removeClass(element, 'selectable');
         });
         break;
-      case 'theSource':
-      case 'anticipation':
-      case 'ascendancyChooseHunted':
-      case 'phobiaChooseHunted':
-        dojo.query(".player-board.selectable").forEach(function (element) {
-          dojo.removeClass(element, 'selectable');
-        });
-        break;
       case 'scream':
       case 'artemiaTokenEffects':
         if (this.playerHand) {
@@ -827,6 +790,11 @@ define([
           break;
         case 'theSource':
           this.statusBar.addActionButton(_('Draw Survival card'), () => this.onDrawSurvivalCard());
+          for (var huntedId in this.willCounters) {
+            if (this.willCounters.hasOwnProperty(huntedId) && this.willCounters[huntedId].count() < 3) {
+              this.addHuntedSelectionButton(huntedId, dojo.string.substitute(_('Give Will to ${player}'), {player: this.bga.players.getFormattedPlayerName(huntedId)}));
+            }
+          }
           if (this.player.discardedPlaces.length) {
             this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
@@ -860,6 +828,22 @@ define([
         case 'scream':
           this.statusBar.addActionButton(_('Lose 1 Will'), () => this.onLoseWill());
           this.statusBar.addActionButton(_('Discard selection'), () => this.onDiscardSelection());
+          break;
+        case 'ascendancyChooseHunted':
+        case 'phobiaChooseHunted':
+          for (var huntedId in this.gamedatas.players) {
+            if (this.gamedatas.players.hasOwnProperty(huntedId) && huntedId !== this.gamedatas.creaturePlayer && this.gamedatas.players[huntedId].placeCardsSize > 2) {
+              this.addHuntedSelectionButton(huntedId, this.bga.players.getFormattedPlayerName(huntedId));
+            }
+          }
+          break;
+        case 'anticipation':
+        case 'detour':
+          for (var huntedId in this.gamedatas.players) {
+            if (this.gamedatas.players.hasOwnProperty(huntedId) && huntedId !== this.gamedatas.creaturePlayer) {
+              this.addHuntedSelectionButton(huntedId, this.bga.players.getFormattedPlayerName(huntedId));
+            }
+          }
           break;
         case 'phase2Cards':
         case 'reckoning':
@@ -1295,10 +1279,8 @@ define([
         dojo.destroy('board_temp');
       }, 1000);
     },
-
-    makeHuntedSelectable: function (huntedPlayerId) {
-      dojo.addClass('overall_player_board_' + huntedPlayerId, 'selectable');
-      this.stateHandles.push(dojo.connect(dojo.byId('overall_player_board_' + huntedPlayerId), 'onclick', this, 'onChooseHuntedPlayer'));
+    addHuntedSelectionButton: function(huntedId, buttonText) {
+      this.bga.statusBar.addActionButton(buttonText, () => {this.onChooseHuntedPlayer(huntedId);}, {color: 'secondary'});
     },
 
     ///////////////////////////////////////////////////
@@ -1530,16 +1512,10 @@ define([
       this.bgaPerformAction('actPlaceToken', {tokenType: tokenType, position: position}, {checkAction:false, checkPossibleActions: true});
     },
 
-    onChooseHuntedPlayer: function (event) {
-      dojo.stopEvent(event);
-      var playerBoard = event.target;
-      while (!playerBoard.id.startsWith("overall_player_board_")) {
-        playerBoard = playerBoard.parentElement;
-      }
-      var playerId = playerBoard.id.split('_')[3];
+    onChooseHuntedPlayer: function (playerId) {
       switch (this.gamedatas.gamestate.name) {
       case 'theSource':
-        this.bgaPerformAction('actRegainWill',{playerId: playerBoard.id.split('_')[3]});
+        this.bgaPerformAction('actRegainWill',{playerId: playerId});
         break;
       case 'detour':
         this.detour = {lock: true};
@@ -1553,11 +1529,11 @@ define([
             dojo.addClass('artemia_item_' + this.gamedatas.players[playerId].playedPlaces[i], 'selectable');
           }
         }
-        dojo.query(".player-board.selectable").forEach(function (element) {
-          dojo.removeClass(element, 'selectable');
-        });
+        this.bga.statusBar.removeActionButtons();
         break;
-      default:
+      case 'anticipation':
+      case 'ascendancyChooseHunted':
+      case 'phobiaChooseHunted':
         this.bgaPerformAction('actChooseHuntedPlayer', {huntedPlayerId: playerId});
         break;
       }
