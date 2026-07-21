@@ -715,8 +715,8 @@ define([
       if (this.isCurrentPlayerActive()) {
         switch (stateName) {
         case 'boardSetup':
-          this.addActionButton('flipBoardButton', _('Flip board'), 'onFlipBoard');
-          this.addActionButton('startHuntingButton', _('Start hunting!'), 'onStartHunting');
+          this.statusBar.addActionButton(_('Flip board'), () => this.onFlipBoard());
+          this.statusBar.addActionButton(_('Start hunting!'), () => this.onStartHunting());
           break;
         case 'exploration':
           if (parseInt(this.player_id) === parseInt(this.gamedatas.creaturePlayer)) {
@@ -731,8 +731,8 @@ define([
                 you: '<span id="pagemaintitletext"><span style="font-weight:bold;color:#' + this.gamedatas.players[this.player_id].color + ';">' + _('You') + '</span>'
               });
             }
-            this.addActionButton('resistButton', _('Resist'), 'onResist');
-            this.addActionButton('giveUpButton', _('Give up'), 'onGiveUp');
+            this.statusBar.addActionButton(_('Resist'), () => this.onResist());
+            this.statusBar.addActionButton(_('Give up'), () => this.onGiveUp());
             this.addTooltip('resistButton', _('Forfeit 1 Will counter to take back 2 Place cards from your discard. Can be done twice.'), '');
             this.addTooltip('giveUpButton', _('Move the Assimilation counter forward 1 space to regain all your Will counters and take back all your discarded Place cards.'), '');
           }
@@ -742,12 +742,12 @@ define([
             dojo.byId("pagemaintitletext").innerHTML = dojo.string.substitute(_("${you} must discard 2 Place cards because of the Artemia token."),
             {you: '<span id="pagemaintitletext"><span style="font-weight:bold;color:#' + this.gamedatas.players[this.player_id].color + ';">' + _('You') + '</span>'});
             this.playerHand.setSelectionMode(2);
-            this.addActionButton('discardSelection', _('Discard selection'), 'onDiscardSelection');
+            this.statusBar.addActionButton(_('Discard selection'), () => this.onDiscardSelection());
           }
           break;
         case 'sacrifice':
-          this.addActionButton('resistButton', _('Resist'), 'onResist');
-          this.addActionButton('giveUpButton', _('Give up'), 'onGiveUp');
+          this.statusBar.addActionButton(_('Resist'), () => this.onResist());
+          this.statusBar.addActionButton(_('Give up'), () => this.onGiveUp());
           this.addTooltip('resistButton', _('Forfeit 1 Will counter to take back 2 Place cards from your discard. Can be done twice.'), '');
           this.addTooltip('giveUpButton', _('Move the Assimilation counter forward 1 space to regain all your Will counters and take back all your discarded Place cards.'), '');
           break;
@@ -757,109 +757,109 @@ define([
           break;
         case 'theLair':
           var takeBackButtonText = dojo.string.substitute(_('Take back ${number} cards'), {number: this.player.discardedPlaces.length});
-          this.addActionButton('takeBackDiscardedCardsButton', takeBackButtonText, 'onTakeBackDiscardedCards');
-          this.addActionButton('copyCreaturePlaceButton_' + args.place, dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.place)}), 'onCopyCreaturePlace');
-          for (var i = 0; i < args.clonePlaces.length; i++) {
-            if (args.place !== args.clonePlaces[i]) {
-              this.addActionButton('copyCreaturePlaceButton_' + args.clonePlaces[i], dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.clonePlaces[i])}), 'onCopyCreaturePlace');
+          this.statusBar.addActionButton(takeBackButtonText, () => this.onTakeBackDiscardedCards());
+          this.statusBar.addActionButton(dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.place)}), () => this.onCopyCreaturePlace(args.place));
+          args.clonePlaces.forEach((clonePlace)=> {
+            if (args.place !== clonePlace) {
+              this.statusBar.addActionButton(dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(clonePlace)}), () => this.onCopyCreaturePlace(clonePlace));
             }
-          }
+          });
           break;
         case 'theLair_Persecution':
-          this.addActionButton('copyCreaturePlaceButton_' + args.place, dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.place)}), 'onCopyCreaturePlace');
-          for (var j = 0; j < args.clonePlaces.length; j++) {
-            if (args.place !== args.clonePlaces[j]) {
-              this.addActionButton('copyCreaturePlaceButton_' + args.clonePlaces[j], dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.clonePlaces[j])}), 'onCopyCreaturePlace');
+          this.statusBar.addActionButton(dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(args.place)}), () => this.onCopyCreaturePlace(args.place));
+          args.clonePlaces.forEach((clonePlace)=> {
+            if (args.place !== clonePlace) {
+              this.statusBar.addActionButton(dojo.string.substitute(_('Copy ${place}'), {place: this.getPlaceName(clonePlace)}), () => this.onCopyCreaturePlace(clonePlace));
             }
-          }
+          });
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theJungle':
           if (this.player.discardedPlaces.length === 0) {
-            this.addActionButton('takeBackPlayedPlaceOnly_' + args.resolvingPlace, dojo.string.substitute(_('Take back ${place} only'), {place: this.getPlaceName(args.resolvingPlace)}), 'onTakeBackPlayedPlaceOnly');
+            this.statusBar.addActionButton(dojo.string.substitute(_('Take back ${place} only'), {place: this.getPlaceName(args.resolvingPlace)}), () => this.onTakeBackPlayedPlaceOnly(args.resolvingPlace));
           }
           break;
         case 'theRiver':
-          this.addActionButton('useTheRiver', _('Use the River'), 'onUseTheRiver');
+          this.statusBar.addActionButton(_('Use the River'), () => this.onUseTheRiver());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theBeach':
-          this.addActionButton('useTheBeach', _('Use the Beach'), 'onUseTheBeach');
+          this.statusBar.addActionButton(_('Use the Beach'), () => this.onUseTheBeach());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theRover':
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theSwamp':
-          this.addActionButton('useTheSwamp', _('Take back selection'), 'onUseTheSwamp');
+          this.statusBar.addActionButton(_('Take back selection'), () => this.onUseTheSwamp());
           break;
         case 'theShelter':
-          this.addActionButton('useTheShelter', _('Draw Survival cards'), 'onUseTheShelter');
+          this.statusBar.addActionButton(_('Draw Survival cards'), () => this.onUseTheShelter());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theWreck':
-          this.addActionButton('useTheWreck', _('Move rescue counter'), 'onUseTheWreck');
+          this.statusBar.addActionButton(_('Move rescue counter'), () => this.onUseTheWreck());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theSource':
-          this.addActionButton('drawSurvivalCard', _('Draw Survival card'), 'onDrawSurvivalCard');
+          this.statusBar.addActionButton(_('Draw Survival card'), () => this.onDrawSurvivalCard());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'theArtefact':
-          this.addActionButton('useTheArtefact', _('Use the Artefact'), 'onUseTheArtefact');
+          this.statusBar.addActionButton(_('Use the Artefact'), () => this.onUseTheArtefact());
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           } else {
-            this.addActionButton('passButton', _('Pass'), 'onConfirmReckoningPass');
+            this.statusBar.addActionButton(_('Pass'), () => this.onConfirmReckoningPass());
           }
           break;
         case 'Jungle_Persecution':
         case 'Swamp_Persecution':
-          this.addActionButton('takeBackPlayedPlaceOnly_' + args.resolvingPlace, dojo.string.substitute(_('Take back ${place} only'), {place: this.getPlaceName(args.resolvingPlace)}), 'onTakeBackPlayedPlaceOnly');
+          this.statusBar.addActionButton(dojo.string.substitute(_('Take back ${place} only'), {place: this.getPlaceName(args.resolvingPlace)}), () => this.onTakeBackPlayedPlaceOnly(args.resolvingPlace));
           if (this.player.discardedPlaces.length) {
-            this.addActionButton('takeBackDiscardedPlace', _('Take back 1 place card'), 'onTakeBackDiscardedPlace');
+            this.statusBar.addActionButton(_('Take back 1 place card'), () => this.onTakeBackDiscardedPlace());
           }
           break;
         case 'sixthSense':
-          this.addActionButton('takeBack2PlaceCards', _('Take back selection'), 'onTakeBack2PlaceCards');
+          this.statusBar.addActionButton(_('Take back selection'), () => this.onTakeBack2PlaceCards());
           break;
         case 'ascendancyDiscard':
-          this.addActionButton('discardSelection', _('Discard selection'), 'onDiscardSelection');
+          this.statusBar.addActionButton(_('Discard selection'), () => this.onDiscardSelection());
           break;
         case 'phobiaSelectPlacesToShow':
-          this.addActionButton('showSelection', _('Show selection'), 'onShowSelection');
+          this.statusBar.addActionButton(_('Show selection'), () => this.onShowSelection());
           break;
         case 'scream':
-          this.addActionButton('loseWill', _('Lose 1 Will'), 'onLoseWill');
-          this.addActionButton('discardSelection', _('Discard selection'), 'onDiscardSelection');
+          this.statusBar.addActionButton(_('Lose 1 Will'), () => this.onLoseWill());
+          this.statusBar.addActionButton(_('Discard selection'), () => this.onDiscardSelection());
           break;
         case 'phase2Cards':
         case 'reckoning':
@@ -1270,9 +1270,9 @@ define([
             }, 1000)
           };
         }
-        this.addActionButton(id, _('Pass') + ' (' + (this.autoPass[id].delay) + ')', 'onPass');
+        this.statusBar.addActionButton(_('Pass') + ' (' + (this.autoPass[id].delay) + ')', () => this.onPass(), {id: id});
       } else {
-        this.addActionButton('passButton', _('Pass'), 'onPass');
+        this.statusBar.addActionButton(_('Pass'), () => this.onPass());
       }
     },
 
@@ -1316,15 +1316,13 @@ define([
         */
 
     // The player playing the Creature puts the board in the center of the table [1], whichever way up he likes.
-    onFlipBoard: function (event) {
-      dojo.stopEvent(event);
+    onFlipBoard: function () {
       this.gamedatas.boardSide = this.gamedatas.boardSide === 1 ? 2 : 1;
       dojo.destroy("board");
       this.displayBoard();
     },
 
-    onStartHunting: function (event) {
-      dojo.stopEvent(event);
+    onStartHunting: function () {
       dojo.destroy("board");
       this.bgaPerformAction('actChooseBoardSide', {side: this.gamedatas.boardSide});
     },
@@ -1445,18 +1443,16 @@ define([
             this.doSwap(place, swappedPlace);
             this.player.playedPlaces[0] = place;
           } else {
-            this.addActionButton('swap_with_0', dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[0])}), 'onSwapWithPlace');
-            this.addActionButton('swap_with_1', dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[1])}), 'onSwapWithPlace');
+            this.statusBar.addActionButton(dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[0])}), () => this.onSwapWithPlace(0));
+            this.statusBar.addActionButton(dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[1])}), () => this.onSwapWithPlace(1));
           }
           break;
         }
       }
     },
 
-    onSwapWithPlace: function (event) {
-      dojo.stopEvent(event);
+    onSwapWithPlace: function (playedPlaceSwapped) {
       var place = this.player.discard.getSelectedItems()[0].type;
-      var playedPlaceSwapped = event.target.id.split('_')[2];
       var swappedPlace = this.player.playedPlaces[playedPlaceSwapped];
       this.doSwap(place, swappedPlace);
       this.player.playedPlaces[playedPlaceSwapped] = place;
@@ -1471,8 +1467,7 @@ define([
       });
     },
 
-    onResist: function (event) {
-      dojo.stopEvent(event);
+    onResist: function () {
       switch (this.player.discardedPlaces.length) {
       case 0:
         this.showMessage(_("You discard is empty."), 'error');
@@ -1503,8 +1498,7 @@ define([
       });
     },
 
-    onGiveUp: function (event) {
-      dojo.stopEvent(event);
+    onGiveUp: function () {
       var willCounters = this.willCounters[this.player_id].count();
       if (willCounters > 1) {
         this.confirmationDialog(dojo.string.substitute(_('You have ${willCounters} Will counters left. Are you sure you want to Give Up?'), {willCounters: willCounters}), dojo.hitch(this, this.doGiveUp));
@@ -1569,25 +1563,19 @@ define([
       }
     },
 
-    onTakeBackDiscardedCards: function (event) {
-      dojo.stopEvent(event);
+    onTakeBackDiscardedCards: function () {
       this.bgaPerformAction('actTakeBackDiscardedPlaceCards');
     },
 
-    onCopyCreaturePlace: function (event) {
-      dojo.stopEvent(event);
-      var place = event.target.id.split('_')[1];
+    onCopyCreaturePlace: function (place) {
       this.bgaPerformAction('actCopyCreaturePlace', {place: place});
     },
 
-    onTakeBackPlayedPlaceOnly: function (event) {
-      dojo.stopEvent(event);
-      var place = event.target.id.split('_')[1];
+    onTakeBackPlayedPlaceOnly: function (place) {
       this.bgaPerformAction('actTakeBackPlayedCard', {place: place});
     },
 
-    onUseTheRiver: function (event) {
-      dojo.stopEvent(event);
+    onUseTheRiver: function () {
       this.bgaPerformAction('actTheRiver');
     },
 
@@ -1595,8 +1583,7 @@ define([
       this.bgaPerformAction('actChooseRiverPlaceCard', {place: place});
     },
 
-    onUseTheBeach: function (event) {
-      dojo.stopEvent(event);
+    onUseTheBeach: function () {
       this.bgaPerformAction('actTheBeach');
     },
 
@@ -1660,8 +1647,7 @@ define([
       this.bgaPerformAction('actTheRover', {place: place});
     },
 
-    onUseTheSwamp: function (event) {
-      dojo.stopEvent(event);
+    onUseTheSwamp: function () {
       var places;
       if (this.player.discardedPlaces.length <= 2) {
         places = this.player.discardedPlaces;
@@ -1674,8 +1660,7 @@ define([
       this.bgaPerformAction('actTheSwamp', {places: places.join(',')});
     },
 
-    onUseTheShelter: function (event) {
-      dojo.stopEvent(event);
+    onUseTheShelter: function () {
       this.bgaPerformAction('actTheShelter');
     },
 
@@ -1687,18 +1672,15 @@ define([
       }
     },
 
-    onUseTheWreck: function (event) {
-      dojo.stopEvent(event);
+    onUseTheWreck: function () {
       this.bgaPerformAction('actTheWreck');
     },
 
-    onDrawSurvivalCard: function (event) {
-      dojo.stopEvent(event);
+    onDrawSurvivalCard: function () {
       this.bgaPerformAction('actDrawSurvivalCard');
     },
 
-    onUseTheArtefact: function (event) {
-      dojo.stopEvent(event);
+    onUseTheArtefact: function () {
       this.bgaPerformAction('actTheArtefact');
     },
 
@@ -1726,8 +1708,7 @@ define([
       this.bgaPerformAction('actDiscardPlaceCard', {place: place});
     },
 
-    onTakeBack2PlaceCards: function (event) {
-      dojo.stopEvent(event);
+    onTakeBack2PlaceCards: function () {
       var selectedPlaces = this.player.discard.getSelectedItems().map(this.getId);
       if (selectedPlaces.length !== 2) {
         this.showMessage(_("Please select first 2 Place cards from your discard to take back in hand."), 'info')
@@ -1736,8 +1717,7 @@ define([
       }
     },
 
-    onDiscardSelection: function (event) {
-      dojo.stopEvent(event);
+    onDiscardSelection: function () {
       var selectedPlaces = this.playerHand.getSelectedItems().map(this.getId);
       this.bgaPerformAction('actDiscardPlaceCards', {places: selectedPlaces.join(',')}).then(()=>{
         for (var i = 0; i < selectedPlaces.length; i++) {
@@ -1746,8 +1726,7 @@ define([
       });
     },
 
-    onShowSelection: function (event) {
-      dojo.stopEvent(event);
+    onShowSelection: function () {
       var selectedPlaces = this.playerHand.getSelectedItems().map(this.getId);
       this.bgaPerformAction('actShowPlaces', {places: selectedPlaces.join(',')});
     },
