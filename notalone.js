@@ -669,6 +669,10 @@ define([
       for (var i = 0; i < this.stateHandles.length; i++) {
         dojo.disconnect(this.stateHandles[i]);
       }
+      if (this.autoPass) {
+        this.autoPass.stop();
+        delete this.autoPass;
+      }
     },
 
     // onUpdateActionButtons: in this method you can manage "action buttons" that are displayed in the
@@ -1148,6 +1152,9 @@ define([
       if (!this.dialog) {
         this.dialog = new ebg.popindialog();
       }
+      if (this.autoPass) {
+        this.autoPass.stop();
+      }
       this.dialog.create('dialog', 'left-side');
       this.dialog.setContent('<div id="dialogContent"><a href="#" id="custom_dialog_close" class="bgabutton bgabutton_blue"><span>' + _("OK") + '</span></a></div>');
       this.dialog.setTitle(title);
@@ -1162,6 +1169,9 @@ define([
       event.stopPropagation();
       this.dialog.destroy(false);
       endnotif();
+      if (this.autoPass) {
+        this.autoPass.start();
+      }
     },
 
     addAllCardNameLogsTooltips: function () {
@@ -1226,35 +1236,48 @@ define([
 
     createPlayCardPassButton: function () {
       if (this.bRealtime && !this.canPlayCard()) {
-        var self = this;
+        var id = 'AutoPassButton';
         if (!this.autoPass) {
-          this.autoPass = {};
-        }
-        var id = this.gamedatas.gamestate.name + 'AutoPassButton';
-        if (!this.autoPass[id]) {
-          var delay = Math.floor(Math.random() * 5) + 8; // Between 8 and 12 seconds
-          this.autoPass[id] = {
-            buttonID: id,
-            delay: delay - 1,
-            timeout: setTimeout(function () {
-              if (dojo.byId(id)) {
-                self.onPass();
+          this.autoPass = {
+            start: () => {
+              if (!this.autoPass.running) {
+                this.autoPass.delay = Math.floor(Math.random() * 5) + 7; // Between 7 and 12 seconds
+                var button = dojo.byId(id);
+                if (button) {
+                  button.innerHTML = _('Pass') + ' (' + this.autoPass.delay + ')';
+                }
+
+                this.autoPass.timeout = setTimeout(() => {
+                  if (dojo.byId(id)) {
+                    this.onPass();
+                  }
+                }, this.autoPass.delay * 1000);
+
+                this.autoPass.interval = setInterval(() => {
+                  var button = dojo.byId(id);
+                  if (this.autoPass.delay > 0 && button) {
+                    this.autoPass.delay--;
+                    button.innerHTML = _('Pass') + ' (' + this.autoPass.delay + ')';
+                  } else {
+                    this.autoPass.stop();
+                  }
+                }, 1000);
               }
-            }, delay * 1000),
-            interval: setInterval(function () {
-              var button = dojo.byId(id);
-              if (self.autoPass[id].delay && button) {
-                self.autoPass[id].delay--;
-                button.innerHTML = _('Pass') + ' (' + self.autoPass[id].delay + ')';
-              } else {
-                clearInterval(self.autoPass[id].interval);
-                clearTimeout(self.autoPass[id].timeout);
-                delete self.autoPass[id];
-              }
-            }, 1000)
+              this.autoPass.running = true;
+            },
+            running: false,
+            stop: () => {
+              clearInterval(this.autoPass.interval);
+              clearTimeout(this.autoPass.timeout);
+              delete this.autoPass.interval;
+              delete this.autoPass.timeout;
+              delete this.autoPass.delay;
+              this.autoPass.running = false;
+            }
           };
         }
-        this.statusBar.addActionButton(_('Pass') + ' (' + (this.autoPass[id].delay) + ')', () => this.onPass(), {id: id});
+        this.statusBar.addActionButton(_('Pass'), () => this.onPass(), {id: id});
+        this.autoPass.start();
       } else {
         this.statusBar.addActionButton(_('Pass'), () => this.onPass());
       }
@@ -1714,9 +1737,6 @@ define([
     },
 
     onPass: function () {
-      if (!this.isCurrentPlayerActive() || !this.gamedatas.gamestate.possibleactions.includes('actPass')) {
-        return;
-      }
       this.bgaPerformAction('actPass');
     },
 
