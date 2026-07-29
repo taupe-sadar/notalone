@@ -844,8 +844,6 @@ class NotAlone extends Bga\GameFramework\Table
     // The player playing the Creature draws 3 Hunt cards
     $creaturePlayerId = self::getGameStateValue('creature_player');
 
-    $this->gamestate->nextState();
-
     $numCards = [];
     $cards = [];
     foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
@@ -861,6 +859,8 @@ class NotAlone extends Bga\GameFramework\Table
     foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
       self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side, 'playerCards' => $cards[$playerId], 'numCards' => $numCards));
     }
+
+    $this->gamestate->nextState();
   }
 
   #[CheckAction(false)]
