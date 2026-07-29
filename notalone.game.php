@@ -835,19 +835,23 @@ class NotAlone extends Table
     self::setGameStateValue("board_side", $side);
     // The player playing the Creature draws 3 Hunt cards
     $creaturePlayerId = self::getGameStateValue('creature_player');
-    $numCards = $this->debugMode() ? 20 : 3;
-    $huntCards = $this->huntDeck->pickCards($numCards, 'deck', $creaturePlayerId);
+
     $this->gamestate->nextState();
 
+    $numCards = [];
+    $cards = [];
     foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
-      if ($playerId != $creaturePlayerId) {
-        $numCards = $this->debugMode() ? 15 : 1;
-        $survivalCards = $this->survivalDeck->pickCards($numCards, 'deck', $playerId);
-        self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side, 'survivalCards' => $survivalCards));
-      } else {
-        self::notifyPlayer($playerId, "huntCardsSeen", "", array('huntCards' => $huntCards));
-        self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side));
+      if ($playerId == $creaturePlayerId) {
+        $cards[$playerId] = $this->huntDeck->pickCards($this->debugMode() ? 20 : 3, 'deck', $creaturePlayerId);
       }
+      else {
+        $cards[$playerId] = $this->survivalDeck->pickCards($this->debugMode() ? 15 : 1, 'deck', $playerId);
+      }
+      $numCards[$playerId] = count($cards[$playerId]);
+    }
+
+    foreach (self::loadPlayersBasicInfos() as $playerId => $player) {
+      self::notifyPlayer($playerId, "setupComplete", "", array('boardSide' => $side, 'playerCards' => $cards[$playerId], 'numCards' => $numCards));
     }
   }
 

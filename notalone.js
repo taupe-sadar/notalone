@@ -573,6 +573,7 @@ define([
       switch (stateName) {
       case 'boardSetup':
         if (this.isCurrentPlayerActive()) {
+          dojo.setStyle("hand_zone", "display", "block");
           dojo.removeClass("artemia_zone", "hidden");
           this.buildArtemiaZone();
         }
@@ -924,16 +925,16 @@ define([
       }
     },
 
-    setPlayersInitialHandsSize: function () {
+    setPlayersInitialHandsSize: function (numCards) {
       for (var player_id in this.gamedatas.players) {
         if (this.gamedatas.players.hasOwnProperty(player_id)) {
           if (this.gamedatas.creaturePlayer === player_id) {
-            this.gamedatas.huntDeckSize -= 3;
-            this.setPlayerHuntCardsSize(player_id, 3);
+            this.gamedatas.huntDeckSize -= numCards[player_id];
+            this.setPlayerHuntCardsSize(player_id, numCards[player_id]);
           } else {
-            this.gamedatas.survivalDeckSize -= 1;
+            this.gamedatas.survivalDeckSize -= numCards[player_id];
             this.setPlayerPlaceCardsSize(player_id, 5);
-            this.setPlayerSurvivalCardsSize(player_id, 1);
+            this.setPlayerSurvivalCardsSize(player_id, numCards[player_id]);
           }
         }
       }
@@ -1797,24 +1798,27 @@ define([
     notif_setupComplete: function (notification) {
       this.gamedatas.boardSide = notification.args.boardSide;
       this.displayBoard();
-      this.setPlayersInitialHandsSize();
-      if (this.gamedatas.creaturePlayer.toString() !== this.player_id.toString()) {
+      this.setPlayersInitialHandsSize(notification.args.numCards);
+      if (this.gamedatas.creaturePlayer.toString() === this.player_id.toString()) {
+        for (var huntCardId in notification.args.playerCards) {
+          var huntCard = notification.args.playerCards[huntCardId];
+          this.playerHand.addToStockWithId(12, huntCard.type);
+        }
+      }
+      else {
         for (var placeNumber = 1; placeNumber <= 5; placeNumber++) {
           this.playerHand.addToStockWithId(placeNumber, placeNumber);
         }
-        for (var survivalCard of notification.args.survivalCards) {
+        for (var survivalCard of notification.args.playerCards) {
           this.playerHand.addToStockWithId(11, survivalCard.type);
         }
       }
     },
 
     notif_huntCardsSeen: function (notification) {
-      dojo.setStyle("hand_zone", "display", "block");
       for (var huntCardId in notification.args.huntCards) {
-        if (notification.args.huntCards.hasOwnProperty(huntCardId)) {
-          var huntCard = notification.args.huntCards[huntCardId];
-          this.playerHand.addToStockWithId(12, huntCard.type);
-        }
+        var huntCard = notification.args.huntCards[huntCardId];
+        this.playerHand.addToStockWithId(12, huntCard.type);
       }
     },
 
