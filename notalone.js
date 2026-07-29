@@ -1766,6 +1766,7 @@ define([
       dojo.subscribe('shelterUsed', this, 'notif_shelterUsed');
       dojo.subscribe('riverUsed', this, 'notif_riverUsed');
       dojo.subscribe('artefactUsed', this, 'notif_artefactUsed');
+      dojo.subscribe('survivalCardPicked', this, 'notif_survivalCardPicked');
       dojo.subscribe('survivalCardChosen', this, 'notif_survivalCardChosen');
       dojo.subscribe('huntCardPlayed', this, 'notif_huntCardPlayed');
       dojo.subscribe('survivalCardPlayed', this, 'notif_survivalCardPlayed');
@@ -2040,8 +2041,8 @@ define([
       this.addToPlayerSurvivalCardsSize(notification.args.playerId, 1);
     },
 
-    notif_shelterUsed: function () {
-      this.gamedatas.survivalDeckSize -= 2;
+    notif_shelterUsed: function (notification) {
+      this.gamedatas.survivalDeckSize -= notification.args.numCards;
       this.survivalDeckCounter.setValue(this.gamedatas.survivalDeckSize);
     },
 
@@ -2053,17 +2054,19 @@ define([
       this.gamedatas.players[notification.args.playerId].placePendingEffect = '10';
     },
 
+    notif_survivalCardPicked: function (notification) {
+      var cardId = notification.args.pickedCard;
+      this.playerHand.addToStockWithId(11, cardId, "choice_item_" + cardId);
+      this.addCardNameLogTooltip(notification.args.cardNameId, cardId);
+      dojo.destroy("choice");
+      dojo.addClass("choice_zone", "hidden");
+    },
+
     notif_survivalCardChosen: function (notification) {
       this.addToPlayerSurvivalCardsSize(notification.args.playerId, 1);
-      this.survivalDiscard.addToStockWithId(11, notification.args.discardedCard);
-      this.addCardNameLogTooltip(notification.args.cardNameId, notification.args.discardedCard);
-      if (notification.args.playerId.toString() === this.player_id.toString()) {
-        var card = this.choiceStock.getAllItems().find(function(card) {
-          return card.id !== notification.args.discardedCard
-        });
-        this.playerHand.addToStockWithId(11, card.id, "choice_item_" + card.id);
-        dojo.destroy("choice");
-        dojo.addClass("choice_zone", "hidden");
+      if (notification.args.discardedCard) {
+        this.survivalDiscard.addToStockWithId(11, notification.args.discardedCard);
+        this.addCardNameLogTooltip(notification.args.cardNameId, notification.args.discardedCard);
       }
     },
 

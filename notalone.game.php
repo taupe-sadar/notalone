@@ -1155,12 +1155,17 @@ class NotAlone extends Table
       throw new BgaUserException(self::_('No survival cards can be drawn this turn because the Creature played "Despair".'));
     }
     $survivalCards = $this->survivalDeck->pickCardsForLocation(2, 'deck', 'choice');
-    if ($survivalCards == null) {
+    if (count($survivalCards) == 0) {
       throw new BgaUserException(self::_("All the Survival cards are already in the Hunted players hands"));
     }
-    self::notifyAllPlayers("shelterUsed", clienttranslate('${player_name} uses ${place_icon} ${place_name} to draw 2 Survival cards.'),
+    $numCardsText = (count($survivalCards) == 1)?
+      clienttranslate('${player_name} uses ${place_icon} ${place_name} to draw the last Survival card.'):
+      clienttranslate('${player_name} uses ${place_icon} ${place_name} to draw 2 Survival cards.');
+    self::notifyAllPlayers("shelterUsed", $numCardsText,
     array('i18n' => array('place_name'), 'player_name' => self::getActivePlayerName(),
-    'place_name' => $this->placeCards[7]['name'], 'place_icon' => $this->getPlaceIcon(7)));
+    'place_name' => $this->placeCards[7]['name'], 'place_icon' => $this->getPlaceIcon(7),
+    'numCards' => count($survivalCards)
+    ));
     $this->gamestate->nextState("chooseSurvivalCard");
   }
 
@@ -1170,20 +1175,30 @@ class NotAlone extends Table
     if (empty($cards)) {
       throw new BgaVisibleSystemException("Unexpected survival card: " . $cardName);
     }
-    $card = array_pop($cards);
-    if ($card['location'] != 'choice') {
+    $pickedCard = array_pop($cards);
+    if ($pickedCard['location'] != 'choice') {
       throw new BgaVisibleSystemException("This survival card cannot be chosen: " . $cardName);
     }
     $playerId = self::getActivePlayerId();
-    $this->survivalDeck->moveCard($card['id'], 'hand', $playerId);
+    $this->survivalDeck->moveCard($pickedCard['id'], 'hand', $playerId);
     $remainingChoice = $this->survivalDeck->getCardsInLocation('choice');
-    $discardedCard = array_pop($remainingChoice);
-    $this->survivalDeck->insertCardOnExtremePosition($discardedCard['id'], 'discard', true);
-    $notificationData = $this->prepareNotificationDataWithCard('survival', $discardedCard['type']);
-    $notificationData['playerId'] = $playerId;
-    $notificationData['player_name'] = self::getActivePlayerName();
-    $notificationData['discardedCard'] = $discardedCard['type'];
-    self::notifyAllPlayers("survivalCardChosen", clienttranslate('${player_name} choose a Survival card and discards ${begin_card}${card_name}${end_card}.'), $notificationData);
+    if (count($remainingChoice) > 0) {
+      $discardedCard = array_pop($remainingChoice);
+      $this->survivalDeck->insertCardOnExtremePosition($discardedCard['id'], 'discard', true);
+      $notificationData = $this->prepareNotificationDataWithCard('survival', $discardedCard['type']);
+      $notificationData['playerId'] = $playerId;
+      $notificationData['player_name'] = self::getActivePlayerName();
+      $notificationData['discardedCard'] = $discardedCard['type'];
+      self::notifyAllPlayers("survivalCardChosen", clienttranslate('${player_name} choose a Survival card and discards ${begin_card}${card_name}${end_card}.'), $notificationData);
+    }
+    else {
+      self::notifyAllPlayers("survivalCardChosen", clienttranslate('${player_name} picks the last Survival card.'),
+      array('playerId' => $playerId, 'player_name' => self::getActivePlayerName()));
+    }
+    $notificationData = $this->prepareNotificationDataWithCard('survival', $pickedCard['type']);
+    $notificationData['pickedCard'] = $pickedCard['type'];
+    self::notifyPlayer($playerId, "survivalCardPicked", clienttranslate('You choose ${begin_card}${card_name}${end_card}.'), $notificationData);
+
     $this->gamestate->nextState("playSurvivalCardDrawn");
   }
 
@@ -1227,6 +1242,9 @@ class NotAlone extends Table
     }
     $playerId = self::getActivePlayerId();
     $survivalCard = $this->survivalDeck->pickCard('deck', $playerId);
+    if (is_null($survivalCard)) {
+      throw new UserException(clienttranslate("All the Survival cards are already in the Hunted players hands"));
+    }
     self::notifyPlayer($playerId, "survivalCardSeen", "", array('survivalCard' => $survivalCard));
     self::notifyAllPlayers("survivalCardDrawn", clienttranslate('${player_name} draws a Survival card.'),
     array('playerId' => $playerId, 'player_name' => self::getActivePlayerName()));
