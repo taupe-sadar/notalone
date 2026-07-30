@@ -1440,7 +1440,6 @@ define([
             var place = selectedPlaces[0].type;
             var swappedPlace = this.player.playedPlaces[0];
             this.doSwap(place, swappedPlace);
-            this.player.playedPlaces[0] = place;
           } else {
             this.statusBar.addActionButton(dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[0])}), () => this.onSwapWithPlace(0));
             this.statusBar.addActionButton(dojo.string.substitute(_('Swap with ${place}'), {place: this.getPlaceName(this.player.playedPlaces[1])}), () => this.onSwapWithPlace(1));
@@ -1454,7 +1453,6 @@ define([
       var place = this.player.discard.getSelectedItems()[0].type;
       var swappedPlace = this.player.playedPlaces[playedPlaceSwapped];
       this.doSwap(place, swappedPlace);
-      this.player.playedPlaces[playedPlaceSwapped] = place;
     },
 
     doSwap: function (place, swappedPlace) {
@@ -2243,9 +2241,10 @@ define([
         return; // Smokescreen
       }
       var swappedIndex = player.discardedPlaces.indexOf(notification.args.place);
+      var placeIndex = player.discardedPlaces.length + player.playedPlaces.indexOf(notification.args.swappedPlace);
       player.discard.items[swappedIndex] = {id: notification.args.swappedPlace, type: notification.args.swappedPlace};
       if (this.player_id.toString() === playerId) {
-        player.discard.items[player.discard.items.length - 1] = {id: notification.args.place, type: notification.args.place};
+        player.discard.items[placeIndex] = {id: notification.args.place, type: notification.args.place};
 
         dojo.query('#artemia_item_' + notification.args.swappedPlace + ' .huntedName[data-value="' + this.player_id + '"]').forEach(dojo.destroy);
         this.displayPlayerOnPlace(this.player, notification.args.place, false);
