@@ -88,4 +88,5 @@ $gameinfos = array(
     'max' => null
 ),
 
+'exception_on_warning' => true
 );
